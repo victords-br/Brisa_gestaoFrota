@@ -69,9 +69,37 @@
       </div>
     </section>
 
-    <section class="warehouse-panel inventory-panel">
-      <div class="panel-heading"><div><span class="panel-icon panel-icon-coral"><i class="bi bi-wrench-adjustable"></i></span><h2>Separar peças para ordem de serviço</h2></div></div>
-      <div id="lista-os-liberacao" class="warehouse-release-grid"><p class="text-muted">Carregando ordens pendentes...</p></div>
+    <section class="warehouse-panel">
+      <div class="panel-heading"><div><span class="panel-icon panel-icon-coral"><i class="bi bi-box-arrow-up"></i></span><h2>Saída para setor</h2></div></div>
+      <p class="small text-muted">Consumo interno sem veículo/OS — material de limpeza, cozinha, lavagem e afins.</p>
+      <form id="form-saida-setor" class="row g-3">
+        <div class="col-12 col-md-5">
+          <label class="form-label" for="saida-setor">Setor de destino</label>
+          <select class="form-select" id="saida-setor" required><option value="">Carregando setores...</option></select>
+        </div>
+        <div class="col-12 col-md-7">
+          <label class="form-label" for="saida-observacao">Observação <span class="text-muted">(opcional)</span></label>
+          <input class="form-control" id="saida-observacao" maxlength="240" placeholder="Ex.: material de limpeza do mês">
+        </div>
+        <div class="col-12">
+          <label class="form-label">Itens</label>
+          <div class="saida-lines d-flex flex-column gap-2"></div>
+        </div>
+        <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+          <button type="button" class="btn btn-outline-secondary" id="btn-add-saida-item"><i class="bi bi-plus-lg me-1"></i>Adicionar item</button>
+          <button class="btn btn-warehouse btn-warehouse-coral" type="submit" id="btn-registrar-saida"><i class="bi bi-arrow-up-circle me-1"></i>Registrar saída</button>
+          <span class="form-feedback" id="msg-saida" aria-live="polite"></span>
+        </div>
+        <div class="col-12 d-none" id="bloco-novo-setor">
+          <hr class="my-1">
+          <label class="form-label" for="novo-setor">Cadastrar novo setor</label>
+          <div class="row g-2">
+            <div class="col-12 col-md-6"><input class="form-control" id="novo-setor" maxlength="60" placeholder="Ex.: Lavagem, Administrativo..."></div>
+            <div class="col-12 col-md-3"><button class="btn btn-outline-secondary w-100" type="button" id="btn-novo-setor">Adicionar setor</button></div>
+            <div class="col-12"><span class="form-feedback" id="msg-setor" aria-live="polite"></span></div>
+          </div>
+        </div>
+      </form>
     </section>
 
     <section class="warehouse-panel warehouse-mechanics d-none" id="painel-mecanicos">
@@ -100,29 +128,121 @@
       </form>
     </section>
 
-    <section class="warehouse-panel inventory-panel">
-      <div class="panel-heading panel-heading-table"><div><span class="panel-icon"><i class="bi bi-boxes"></i></span><h2>Posição do estoque</h2></div><label class="inventory-search"><i class="bi bi-search"></i><input id="filtro-pecas" type="search" placeholder="Buscar peça ou código" aria-label="Buscar peça"></label></div>
-      <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Código</th><th>Peça</th><th>Saldo</th><th>Mínimo</th><th>Custo médio</th><th>Valor em estoque</th><th>Situação</th></tr></thead><tbody id="tabela-pecas"><tr><td colspan="7" class="text-center text-muted py-4">Carregando estoque...</td></tr></tbody></table></div>
+    <section class="row g-3 warehouse-shortcuts" aria-label="Acessos rápidos">
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-estoque">
+          <span class="shortcut-text">
+            <span class="shortcut-label">Posição do estoque</span>
+            <span class="shortcut-hint"><span id="atalho-pecas">—</span> itens · <span id="atalho-baixo">—</span> abaixo do mínimo</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-boxes"></i></span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-os-pendentes">
+          <span class="shortcut-text">
+            <span class="shortcut-label">OS pendentes</span>
+            <span class="shortcut-hint"><span id="atalho-os-pendentes">—</span> aguardando separação</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-wrench-adjustable"></i></span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-os-liberadas">
+          <span class="shortcut-text">
+            <span class="shortcut-label">OS liberadas sem confirmação</span>
+            <span class="shortcut-hint"><span id="atalho-os-liberadas">—</span> aguardando a manutenção</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-hourglass-split"></i></span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-movimentacoes">
+          <span class="shortcut-text">
+            <span class="shortcut-label">Movimentações recentes</span>
+            <span class="shortcut-hint">Últimas 30 entradas e saídas</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-arrow-left-right"></i></span>
+        </button>
+      </div>
     </section>
 
     <section class="row g-3 warehouse-reports">
-      <div class="col-12 col-xl-5">
+      <div class="col-12 col-xl-6">
         <article class="warehouse-panel h-100">
           <div class="panel-heading"><div><span class="panel-icon panel-icon-coral"><i class="bi bi-speedometer2"></i></span><h2>Custo de peças por veículo</h2></div></div>
           <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Veículo</th><th class="text-end">Real (concluído)</th><th class="text-end">Estimado (pendente)</th></tr></thead><tbody id="tabela-custo-veiculo"><tr><td colspan="3" class="text-center text-muted py-4">Carregando custos...</td></tr></tbody></table></div>
         </article>
       </div>
-      <div class="col-12 col-xl-7">
+      <div class="col-12 col-xl-6">
         <article class="warehouse-panel h-100">
-          <div class="panel-heading"><div><span class="panel-icon panel-icon-amber"><i class="bi bi-arrow-left-right"></i></span><h2>Movimentações recentes</h2></div></div>
-          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Data</th><th>Movimento</th><th>Peça</th><th>Quantidade</th><th class="text-end">Valor</th></tr></thead><tbody id="tabela-movimentos"><tr><td colspan="5" class="text-center text-muted py-4">Carregando movimentos...</td></tr></tbody></table></div>
+          <div class="panel-heading"><div><span class="panel-icon panel-icon-amber"><i class="bi bi-diagram-3"></i></span><h2>Custo por setor</h2></div></div>
+          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Setor</th><th class="text-end">Saídas</th><th class="text-end">Total gasto</th></tr></thead><tbody id="tabela-custo-setor"><tr><td colspan="3" class="text-center text-muted py-4">Carregando custos...</td></tr></tbody><tfoot><tr><th>Total</th><th></th><th class="text-end" id="total-custo-setor">R$ 0,00</th></tr></tfoot></table></div>
         </article>
       </div>
     </section>
   </main>
 
+  <div class="modal fade" id="modal-estoque" tabindex="-1" aria-labelledby="modal-estoque-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-estoque-titulo">Posição do estoque</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <label class="inventory-search mb-3"><i class="bi bi-search"></i><input id="filtro-pecas" type="search" placeholder="Buscar peça ou código" aria-label="Buscar peça"></label>
+          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Código</th><th>Peça</th><th>Saldo</th><th>Mínimo</th><th>Custo médio</th><th>Valor em estoque</th><th>Situação</th></tr></thead><tbody id="tabela-pecas"><tr><td colspan="7" class="text-center text-muted py-4">Carregando estoque...</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-os-pendentes" tabindex="-1" aria-labelledby="modal-os-pendentes-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-os-pendentes-titulo">Separar peças para ordem de serviço</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div id="lista-os-liberacao" class="warehouse-release-grid"><p class="text-muted">Carregando ordens pendentes...</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-os-liberadas" tabindex="-1" aria-labelledby="modal-os-liberadas-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-os-liberadas-titulo">OS liberadas sem confirmação</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted">Peças já liberadas pelo almoxarifado, aguardando a manutenção confirmar as quantidades e concluir a ordem.</p>
+          <div id="lista-os-liberadas" class="warehouse-release-grid"><p class="text-muted">Carregando ordens...</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-movimentacoes" tabindex="-1" aria-labelledby="modal-movimentacoes-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-movimentacoes-titulo">Movimentações recentes</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Data</th><th>Movimento</th><th>Peça</th><th>Destino</th><th>Quantidade</th><th class="text-end">Valor</th></tr></thead><tbody id="tabela-movimentos"><tr><td colspan="6" class="text-center text-muted py-4">Carregando movimentos...</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/bootstrap/js/bootstrap.min.js"></script>
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/almoxarifado.js?v=20261125-2"></script>
+  <script src="assets/js/almoxarifado.js?v=20261129-3"></script>
 </body>
 </html>

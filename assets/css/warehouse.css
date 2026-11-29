@@ -53,6 +53,8 @@
 .btn-warehouse:hover { color: #fff; background: #125744; }
 .btn-warehouse-amber { background: #a45b08; border-color: #a45b08; }
 .btn-warehouse-amber:hover { background: #844905; }
+.btn-warehouse-coral { background: var(--warehouse-coral); border-color: var(--warehouse-coral); }
+.btn-warehouse-coral:hover { background: #8f3d30; }
 .form-feedback { font-size: 0.82rem; }
 .form-feedback.is-error { color: #a3312c; }
 .form-feedback.is-success { color: var(--warehouse-green); }
@@ -66,6 +68,16 @@
 .warehouse-table .badge { font-weight: 700; }
 .stock-low { color: #a4382e; background: #fae8e5; }
 .stock-ok { color: #226246; background: #e4f2e9; }
+
+.warehouse-shortcuts { margin-top: 1rem; }
+.warehouse-shortcut { width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; text-align: left; background: #fff; border: 1px solid var(--warehouse-line); border-radius: 7px; padding: 1rem 1.2rem; color: var(--warehouse-ink); transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease; }
+.warehouse-shortcut:hover, .warehouse-shortcut:focus-visible { border-color: #9dc3b4; box-shadow: 0 6px 16px rgba(23, 107, 87, 0.08); transform: translateY(-1px); outline: none; }
+.warehouse-shortcut .shortcut-text { min-width: 0; }
+.warehouse-shortcut .shortcut-label { display: block; font-weight: 750; font-size: 0.95rem; }
+.warehouse-shortcut .shortcut-hint { display: block; margin-top: 0.15rem; color: var(--warehouse-muted); font-size: 0.78rem; }
+.warehouse-shortcut .shortcut-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.4rem; height: 2.4rem; border-radius: 7px; background: var(--warehouse-green-soft); color: var(--warehouse-green); font-size: 1.1rem; }
+.warehouse-mechanics { margin-top: 1rem; }
+.modal .inventory-search input { width: min(320px, 60vw); }
 
 @media (max-width: 767.98px) {
   .warehouse-shell { padding-top: 1rem; }
