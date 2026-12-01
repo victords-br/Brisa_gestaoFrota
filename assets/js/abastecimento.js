@@ -208,6 +208,31 @@
     preview.textContent = `Rodados: ${numero(rodados, 1)} km · Consumo: ${numero(rodados / litros, 2)} km/l`;
   }
 
+  // ---------- Km inicial automático (último km_fim do veículo) ----------
+  async function carregarKmInicialDoVeiculo() {
+    const id = document.getElementById('abast-id').value;
+    if (id) return; // não sobrescreve ao editar
+    const veiculoId = document.getElementById('abast-veiculo').value;
+    const kmIniInput = document.getElementById('abast-km-ini');
+    if (!veiculoId) {
+      kmIniInput.value = '';
+      atualizarPreview();
+      return;
+    }
+    const { data, error } = await window.db
+      .from('mapa_abastecimento')
+      .select('km_fim')
+      .eq('veiculo_id', Number(veiculoId))
+      .order('data', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!error && data?.km_fim != null) {
+      kmIniInput.value = data.km_fim;
+      atualizarPreview();
+    }
+  }
+
   // ---------- KPIs do mês ----------
   async function carregarKpis() {
     const hoje = new Date();
@@ -437,6 +462,8 @@
   ['abast-km-ini', 'abast-km-fim', 'abast-litros'].forEach(id => {
     document.getElementById(id).addEventListener('input', atualizarPreview);
   });
+
+  document.getElementById('abast-veiculo').addEventListener('change', carregarKmInicialDoVeiculo);
 
   document.getElementById('btn-sair').addEventListener('click', async () => {
     await window.db.auth.signOut();
