@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapa de Abastecimento — Brisa Transporte</title>
+  <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/brand.css">
+  <link rel="stylesheet" href="assets/css/warehouse.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="warehouse-page">
+  <nav class="navbar navbar-expand-lg warehouse-nav">
+    <div class="container-fluid">
+      <a class="navbar-brand brand-lockup" href="dashboard.html" aria-label="Brisa Transporte, início">
+        <img class="brand-logo" src="assets/brisa-logo.svg" alt="">
+        <span class="brand-name"><strong>Brisa Transporte</strong><small>GESTÃO DE FROTA</small></span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="almoxarifado.html"><i class="bi bi-box-seam me-1"></i>Almoxarifado</a>
+        <a class="btn btn-sm btn-outline-secondary" href="dashboard.html"><i class="bi bi-wrench-adjustable me-1"></i>Manutenção</a>
+        <button class="btn btn-sm btn-danger" id="btn-sair" title="Sair"><i class="bi bi-box-arrow-right"></i><span class="ms-1">Sair</span></button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid warehouse-shell">
+    <header class="warehouse-heading">
+      <div>
+        <p class="warehouse-eyebrow">OPERAÇÕES / COMBUSTÍVEL</p>
+        <h1>Mapa de Abastecimento</h1>
+      </div>
+      <div class="warehouse-live"><span></span>Atualizado agora</div>
+    </header>
+
+    <section class="row g-3 warehouse-kpis" aria-label="Resumo do mês">
+      <div class="col-12 col-md-6 col-xl-3"><article class="warehouse-kpi"><span>Abastecimentos (mês)</span><strong id="kpi-abastecimentos">—</strong><i class="bi bi-fuel-pump"></i></article></div>
+      <div class="col-12 col-md-6 col-xl-3"><article class="warehouse-kpi"><span>Litros (mês)</span><strong id="kpi-litros">—</strong><i class="bi bi-droplet-half"></i></article></div>
+      <div class="col-12 col-md-6 col-xl-3"><article class="warehouse-kpi"><span>Km rodados (mês)</span><strong id="kpi-km">—</strong><i class="bi bi-signpost-split"></i></article></div>
+      <div class="col-12 col-md-6 col-xl-3"><article class="warehouse-kpi"><span>Consumo médio (mês)</span><strong id="kpi-consumo">—</strong><i class="bi bi-speedometer"></i></article></div>
+    </section>
+
+    <section class="warehouse-panel">
+      <div class="panel-heading"><div><span class="panel-icon"><i class="bi bi-fuel-pump"></i></span><h2 id="titulo-form-abastecimento">Novo abastecimento</h2></div></div>
+      <form id="form-abastecimento" class="row g-3">
+        <input type="hidden" id="abast-id">
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="abast-data">Data</label><input class="form-control" id="abast-data" type="date" required></div>
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="abast-horario">Horário</label><input class="form-control" id="abast-horario" type="time" required></div>
+        <div class="col-12 col-md-6 col-xl-4"><label class="form-label" for="abast-veiculo">Veículo</label><select class="form-select" id="abast-veiculo" required><option value="">Carregando veículos...</option></select></div>
+        <div class="col-12 col-md-6 col-xl-4">
+          <label class="form-label" for="abast-motorista">Motorista <span class="text-muted">(opcional)</span></label>
+          <div class="motorista-combo" id="motorista-combo">
+            <input class="form-control" id="abast-motorista" type="text" placeholder="Digite o nome do motorista..." autocomplete="off">
+            <button class="motorista-clear d-none" type="button" id="btn-limpar-motorista" title="Limpar"><i class="bi bi-x-lg"></i></button>
+            <div class="motorista-dropdown" id="motorista-dropdown"></div>
+          </div>
+          <input type="hidden" id="abast-func-id">
+        </div>
+        <div class="col-12 col-md-6 col-xl-4"><label class="form-label" for="abast-linha">Linha <span class="text-muted">(opcional)</span></label><select class="form-select" id="abast-linha"><option value="">Sem linha</option></select></div>
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="abast-tipo">Combustível</label><select class="form-select" id="abast-tipo" required><option value="DIESEL S10">DIESEL S10</option><option value="DIESEL S500">DIESEL S500</option><option value="GASOLINA">GASOLINA</option></select></div>
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="abast-km-ini">Km inicial</label><input class="form-control" id="abast-km-ini" type="number" min="0" step="0.1" required></div>
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="abast-km-fim">Km final</label><input class="form-control" id="abast-km-fim" type="number" min="0" step="0.1" required></div>
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="abast-litros">Litros</label><input class="form-control" id="abast-litros" type="number" min="1" step="1" required></div>
+        <div class="col-12 col-xl-4 d-flex align-items-center"><p class="small text-muted mb-0" id="abast-preview">Informe km inicial, km final e litros para ver o consumo.</p></div>
+        <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+          <button class="btn btn-warehouse" type="submit" id="btn-salvar-abastecimento"><i class="bi bi-plus-lg me-1"></i>Cadastrar abastecimento</button>
+          <button class="btn btn-outline-secondary d-none" type="button" id="btn-cancelar-edicao">Cancelar edição</button>
+          <span class="form-feedback" id="msg-abastecimento" aria-live="polite"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="warehouse-panel">
+      <div class="panel-heading panel-heading-table">
+        <div><span class="panel-icon panel-icon-amber"><i class="bi bi-list-ul"></i></span><h2>Histórico</h2></div>
+        <span class="small text-muted" id="contador-abastecimentos"></span>
+      </div>
+      <form id="form-filtros" class="row g-2 align-items-end mb-3">
+        <div class="col-12 col-md-3 col-xl-2"><label class="form-label" for="filtro-veiculo">Veículo</label><select class="form-select form-select-sm" id="filtro-veiculo"><option value="">Todos</option></select></div>
+        <div class="col-12 col-md-3 col-xl-2"><label class="form-label" for="filtro-linha">Linha</label><select class="form-select form-select-sm" id="filtro-linha"><option value="">Todas</option></select></div>
+        <div class="col-12 col-md-3 col-xl-2"><label class="form-label" for="filtro-tipo">Combustível</label><select class="form-select form-select-sm" id="filtro-tipo"><option value="">Todos</option><option value="DIESEL S10">DIESEL S10</option><option value="DIESEL S500">DIESEL S500</option><option value="GASOLINA">GASOLINA</option></select></div>
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="filtro-data-de">De</label><input class="form-control form-control-sm" id="filtro-data-de" type="date"></div>
+        <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="filtro-data-ate">Até</label><input class="form-control form-control-sm" id="filtro-data-ate" type="date"></div>
+        <div class="col-12 col-md-3 col-xl-2"><button class="btn btn-sm btn-outline-secondary w-100" type="button" id="btn-limpar-filtros"><i class="bi bi-eraser me-1"></i>Limpar filtros</button></div>
+      </form>
+      <div class="table-responsive">
+        <table class="table warehouse-table align-middle">
+          <thead><tr>
+            <th>Data</th><th>Hora</th><th>Veículo</th><th>Motorista</th><th>Linha</th>
+            <th class="text-end">Km ini</th><th class="text-end">Km fim</th><th class="text-end">Rodados</th>
+            <th class="text-end">Litros</th><th class="text-end">Km/l</th><th>Combustível</th><th class="text-end">Ações</th>
+          </tr></thead>
+          <tbody id="lista-abastecimentos"><tr><td colspan="12" class="text-center text-muted py-4">Carregando abastecimentos...</td></tr></tbody>
+        </table>
+      </div>
+      <div class="text-center mt-2">
+        <button class="btn btn-sm btn-outline-secondary d-none" type="button" id="btn-carregar-mais">Carregar mais</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/bootstrap/js/bootstrap.min.js"></script>
+  <script src="assets/js/supabase-config.js"></script>
+  <script src="assets/js/abastecimento.js?v=20261201-2"></script>
+</body>
+</html>

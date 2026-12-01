@@ -1122,3 +1122,75 @@ GRANT EXECUTE ON FUNCTION public.finalizar_ordem_servico(uuid, text, jsonb, json
 GRANT SELECT (user_id) ON public.funcionarios TO authenticated;
 GRANT SELECT (funcao_id) ON public.funcionarios TO authenticated;
 GRANT SELECT (is_mecanico) ON public.funcionarios TO authenticated;
+
+-- ============================================================================
+-- MAPA DE ABASTECIMENTO (tela abastecimento.html)
+-- A tabela public.mapa_abastecimento é do schema base e já contém dados.
+-- Aqui garantimos apenas integridade do tipo, índices e permissões.
+-- ============================================================================
+
+ALTER TABLE public.mapa_abastecimento
+  ALTER COLUMN tipo_abastecimento DROP DEFAULT;
+ALTER TABLE public.mapa_abastecimento
+  ALTER COLUMN tipo_abastecimento SET DEFAULT NULL;
+
+-- Corrige o default quebrado herdado ('GASOLINA, DIESEL S10, DIESEL S500').
+UPDATE public.mapa_abastecimento
+   SET tipo_abastecimento = NULL
+ WHERE tipo_abastecimento IS NOT NULL
+   AND upper(trim(tipo_abastecimento)) = 'GASOLINA, DIESEL S10, DIESEL S500';
+
+ALTER TABLE public.mapa_abastecimento
+  DROP CONSTRAINT IF EXISTS mapa_abastecimento_tipo_check;
+ALTER TABLE public.mapa_abastecimento
+  ADD CONSTRAINT mapa_abastecimento_tipo_check
+  CHECK (tipo_abastecimento IS NULL OR tipo_abastecimento IN ('GASOLINA', 'DIESEL S10', 'DIESEL S500'))
+  NOT VALID;
+
+CREATE INDEX IF NOT EXISTS mapa_abastecimento_veiculo_idx ON public.mapa_abastecimento (veiculo_id);
+CREATE INDEX IF NOT EXISTS mapa_abastecimento_data_idx ON public.mapa_abastecimento (data);
+CREATE INDEX IF NOT EXISTS mapa_abastecimento_linha_idx ON public.mapa_abastecimento (linha_id);
+
+ALTER TABLE public.mapa_abastecimento ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS mapa_abastecimento_operacao_select ON public.mapa_abastecimento;
+CREATE POLICY mapa_abastecimento_operacao_select ON public.mapa_abastecimento
+  FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ));
+
+DROP POLICY IF EXISTS mapa_abastecimento_operacao_insert ON public.mapa_abastecimento;
+CREATE POLICY mapa_abastecimento_operacao_insert ON public.mapa_abastecimento
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ));
+
+DROP POLICY IF EXISTS mapa_abastecimento_operacao_update ON public.mapa_abastecimento;
+CREATE POLICY mapa_abastecimento_operacao_update ON public.mapa_abastecimento
+  FOR UPDATE TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ));
+
+DROP POLICY IF EXISTS mapa_abastecimento_operacao_delete ON public.mapa_abastecimento;
+CREATE POLICY mapa_abastecimento_operacao_delete ON public.mapa_abastecimento
+  FOR DELETE TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ));
+
+REVOKE ALL ON public.mapa_abastecimento FROM PUBLIC, anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.mapa_abastecimento TO authenticated;
+GRANT USAGE, SELECT ON SEQUENCE public.mapa_abastecimento_id_seq TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
