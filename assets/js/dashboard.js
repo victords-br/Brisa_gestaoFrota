@@ -29,7 +29,9 @@
     .eq('id', session.user.id)
     .single();
   if (!['admin', 'manutencao'].includes(perfil?.role)) {
-    window.location.replace(perfil?.role === 'porteiro' ? 'portaria.html' : 'index.html');
+    if (perfil?.role === 'porteiro') window.location.replace('portaria.html');
+    else if (perfil?.role === 'frentista') window.location.replace('abastecimento.html');
+    else window.location.replace('index.html');
     return;
   }
 

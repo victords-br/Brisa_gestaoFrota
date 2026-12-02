@@ -33,6 +33,10 @@
     .single();
 
   const PERFIL = perfil || { nome: USUARIO.email, role: 'motorista' };
+  if (PERFIL.role === 'frentista') {
+    window.location.replace('abastecimento.html');
+    return;
+  }
   document.getElementById('nome-motorista').textContent = PERFIL.nome;
 
   // ---- Função para encurtar URL ----

@@ -3,7 +3,7 @@ ALTER TABLE public.profiles
 
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_role_check
-  CHECK (role = ANY (ARRAY['motorista', 'admin', 'porteiro', 'manutencao']));
+  CHECK (role = ANY (ARRAY['motorista', 'admin', 'porteiro', 'manutencao', 'frentista']));
 
 -- Funções da oficina (cadastro de referência da equipe de manutenção).
 CREATE TABLE IF NOT EXISTS public.funcoes_oficina (
@@ -1158,7 +1158,7 @@ CREATE POLICY mapa_abastecimento_operacao_select ON public.mapa_abastecimento
   FOR SELECT TO authenticated
   USING (EXISTS (
     SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao', 'frentista')
   ));
 
 DROP POLICY IF EXISTS mapa_abastecimento_operacao_insert ON public.mapa_abastecimento;
@@ -1166,7 +1166,7 @@ CREATE POLICY mapa_abastecimento_operacao_insert ON public.mapa_abastecimento
   FOR INSERT TO authenticated
   WITH CHECK (EXISTS (
     SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao', 'frentista')
   ));
 
 DROP POLICY IF EXISTS mapa_abastecimento_operacao_update ON public.mapa_abastecimento;
@@ -1174,11 +1174,11 @@ CREATE POLICY mapa_abastecimento_operacao_update ON public.mapa_abastecimento
   FOR UPDATE TO authenticated
   USING (EXISTS (
     SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao', 'frentista')
   ))
   WITH CHECK (EXISTS (
     SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao', 'frentista')
   ));
 
 DROP POLICY IF EXISTS mapa_abastecimento_operacao_delete ON public.mapa_abastecimento;
@@ -1186,11 +1186,15 @@ CREATE POLICY mapa_abastecimento_operacao_delete ON public.mapa_abastecimento
   FOR DELETE TO authenticated
   USING (EXISTS (
     SELECT 1 FROM public.profiles p
-    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao', 'frentista')
   ));
 
 REVOKE ALL ON public.mapa_abastecimento FROM PUBLIC, anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.mapa_abastecimento TO authenticated;
 GRANT USAGE, SELECT ON SEQUENCE public.mapa_abastecimento_id_seq TO authenticated;
+
+-- Tabelas de apoio da tela de abastecimento (combos de veículo/linha/motorista).
+GRANT SELECT ON public.veiculos, public.linhas TO authenticated;
+GRANT SELECT (id, cod_funcionario, nome_funcionario) ON public.funcionarios TO authenticated;
 
 NOTIFY pgrst, 'reload schema';

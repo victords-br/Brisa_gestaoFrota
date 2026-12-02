@@ -30,7 +30,9 @@
 
   const PERFIL = perfil || { nome: USUARIO.email, role: 'porteiro' };
   if (!['admin', 'porteiro'].includes(PERFIL.role)) {
-    window.location.replace(PERFIL.role === 'manutencao' ? 'dashboard.html' : 'index.html');
+    if (PERFIL.role === 'manutencao') window.location.replace('dashboard.html');
+    else if (PERFIL.role === 'frentista') window.location.replace('abastecimento.html');
+    else window.location.replace('index.html');
     return;
   }
 

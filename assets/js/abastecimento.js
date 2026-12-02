@@ -21,9 +21,14 @@
     .select('role')
     .eq('id', session.user.id)
     .single();
-  if (!['admin', 'manutencao'].includes(perfil?.role)) {
+  if (!['admin', 'manutencao', 'frentista'].includes(perfil?.role)) {
     window.location.replace(perfil?.role === 'porteiro' ? 'portaria.html' : 'index.html');
     return;
+  }
+
+  if (perfil.role === 'frentista') {
+    document.getElementById('btn-nav-almoxarifado')?.classList.add('d-none');
+    document.getElementById('btn-nav-manutencao')?.classList.add('d-none');
   }
 
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({

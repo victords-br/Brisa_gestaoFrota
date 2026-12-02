@@ -46,6 +46,8 @@ function iniciarLogin() {
       window.location.replace('dashboard.html');
     } else if (role === 'porteiro') {
       window.location.replace('portaria.html');
+    } else if (role === 'frentista') {
+      window.location.replace('abastecimento.html');
     } else {
       window.location.replace('index.html');
     }
