@@ -201,6 +201,11 @@
     tbody.innerHTML = linhas;
   }
 
+  // Mostra o nome do arquivo selecionado
+  document.getElementById('comb-arquivo')?.addEventListener('change', (e) => {
+    document.getElementById('comb-arquivo-nome').textContent = e.target.files?.[0]?.name || '';
+  });
+
   // Submit do formulário de entrada
   document.getElementById('form-entrada-combustivel').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -214,9 +219,26 @@
     const fornecedor = document.getElementById('comb-fornecedor').value.trim();
     const nf = document.getElementById('comb-nf').value.trim();
     const data = document.getElementById('comb-data').value;
+    const arquivo = document.getElementById('comb-arquivo').files?.[0];
 
     if (!tipo || litros <= 0 || valor < 0 || !fornecedor || !data) {
       feedback.textContent = 'Preencha todos os campos obrigatórios.';
+      feedback.className = 'form-feedback is-error';
+      return;
+    }
+    if (!arquivo) {
+      feedback.textContent = 'Selecione a nota fiscal para continuar.';
+      feedback.className = 'form-feedback is-error';
+      return;
+    }
+    if (arquivo.size > 10 * 1024 * 1024) {
+      feedback.textContent = 'O arquivo deve ter no máximo 10MB.';
+      feedback.className = 'form-feedback is-error';
+      return;
+    }
+    const ext = (arquivo.name.split('.').pop() || '').toLowerCase();
+    if (!['pdf','jpg','jpeg','png'].includes(ext)) {
+      feedback.textContent = 'Formato inválido. Use PDF, JPG ou PNG.';
       feedback.className = 'form-feedback is-error';
       return;
     }
@@ -225,7 +247,8 @@
     botao.disabled = true;
     botao.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Salvando...';
 
-    const { error } = await window.db.rpc('registrar_entrada_combustivel', {
+    // 1) Registra a entrada e pega o id
+    const { data: entradaId, error } = await window.db.rpc('registrar_entrada_combustivel', {
       p_tipo: tipo,
       p_quantidade_litros: litros,
       p_valor_unitario: valor,
@@ -242,12 +265,43 @@
       return;
     }
 
-    feedback.textContent = 'Entrada registrada com sucesso!';
-    feedback.className = 'form-feedback is-success';
+    // 2) Faz upload da NF no storage
+    const caminho = `combustivel/${entradaId}/${Date.now()}-${arquivo.name}`;
+    const { error: erroUpload } = await window.db.storage
+      .from('notas-fiscais')
+      .upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
 
-    document.getElementById('form-entrada-combustivel').reset();
-    document.getElementById('comb-data').value = hoje;
-    document.getElementById('comb-total').value = '';
+    if (erroUpload) {
+      feedback.textContent = 'Entrada registrada, mas falha ao enviar NF: ' + erroUpload.message;
+      feedback.className = 'form-feedback is-error';
+      botao.disabled = false;
+      botao.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Registrar entrada';
+      return;
+    }
+
+    // 3) Registra o anexo na tabela
+    const { error: erroAnexo } = await window.db
+      .from('anexos_notas_fiscais')
+      .insert({
+        tipo: 'combustivel',
+        referencia_id: entradaId,
+        arquivo_nome: arquivo.name,
+        storage_path: caminho,
+        fornecedor: fornecedor,
+        valor_total: litros * valor
+      });
+
+    if (erroAnexo) {
+      feedback.textContent = 'Entrada e NF enviadas, mas falha ao registrar anexo: ' + erroAnexo.message;
+      feedback.className = 'form-feedback is-error';
+    } else {
+      feedback.textContent = 'Entrada registrada e nota fiscal enviada!';
+      feedback.className = 'form-feedback is-success';
+      document.getElementById('form-entrada-combustivel').reset();
+      document.getElementById('comb-data').value = hoje;
+      document.getElementById('comb-total').value = '';
+      document.getElementById('comb-arquivo-nome').textContent = '';
+    }
 
     botao.disabled = false;
     botao.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Registrar entrada';

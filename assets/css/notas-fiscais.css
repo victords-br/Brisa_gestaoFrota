@@ -1,0 +1,10 @@
+.nf-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.nf-badge-peca { background: #e3f1e9; color: #176b57; }
+.nf-badge-combustivel { background: #fbefd9; color: #a45b08; }
+#tabela-notas td { font-size: 0.875rem; }

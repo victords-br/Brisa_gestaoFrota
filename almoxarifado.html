@@ -20,6 +20,7 @@
       </a>
       <div class="d-flex align-items-center gap-2">
         <a class="btn btn-sm btn-outline-secondary" href="combustivel.html"><i class="bi bi-fuel-pump me-1"></i>Combustível</a>
+        <a class="btn btn-sm btn-outline-secondary" href="notas-fiscais.html"><i class="bi bi-receipt-cutoff me-1"></i>Notas Fiscais</a>
         <a class="btn btn-sm btn-outline-secondary" href="dashboard.html"><i class="bi bi-wrench-adjustable me-1"></i>Manutenção</a>
         <button class="btn btn-sm btn-danger" id="btn-sair" title="Sair"><i class="bi bi-box-arrow-right"></i><span class="ms-1">Sair</span></button>
       </div>
@@ -64,6 +65,11 @@
             <div class="col-sm-5"><label class="form-label" for="entrada-quantidade">Quantidade</label><input class="form-control" id="entrada-quantidade" type="number" min="0.001" step="0.001" required></div>
             <div class="col-sm-5"><label class="form-label" for="entrada-custo">Custo unitário (R$)</label><input class="form-control" id="entrada-custo" type="number" min="0" step="0.0001" required></div>
             <div class="col-sm-7"><label class="form-label" for="entrada-observacao">Documento / observação</label><input class="form-control" id="entrada-observacao" maxlength="240" placeholder="Nota fiscal, fornecedor..." required></div>
+            <div class="col-12">
+              <label class="form-label" for="entrada-nf">Nota fiscal (PDF, JPG ou PNG — máx. 10MB) *</label>
+              <input class="form-control" id="entrada-nf" type="file" accept="application/pdf,image/jpeg,image/png" required>
+              <small class="text-muted" id="entrada-nf-nome"></small>
+            </div>
             <div class="col-12 d-flex align-items-center gap-3"><button class="btn btn-warehouse btn-warehouse-amber" type="submit" id="btn-registrar-entrada"><i class="bi bi-arrow-down-circle me-1"></i>Registrar entrada</button><span class="form-feedback" id="msg-entrada" aria-live="polite"></span></div>
           </form>
         </article>
@@ -227,6 +233,6 @@
 
   <script src="assets/bootstrap/js/bootstrap.min.js"></script>
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/almoxarifado.js?v=20261204-2"></script>
+  <script src="assets/js/almoxarifado.js?v=20261204-3"></script>
 </body>
 </html>

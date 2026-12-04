@@ -379,21 +379,85 @@
     button.disabled = false;
   });
 
+  // Mostra o nome do arquivo selecionado
+  document.getElementById('entrada-nf')?.addEventListener('change', (e) => {
+    const nome = e.target.files?.[0]?.name || '';
+    document.getElementById('entrada-nf-nome').textContent = nome;
+  });
+
   document.getElementById('form-entrada').addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = document.getElementById('btn-registrar-entrada');
     button.disabled = true;
     mensagem('msg-entrada', '', '');
-    const { error } = await window.db.rpc('registrar_entrada_estoque', {
-      p_peca_id: Number(document.getElementById('entrada-peca').value),
-      p_quantidade: Number(document.getElementById('entrada-quantidade').value),
-      p_custo_unitario: Number(document.getElementById('entrada-custo').value),
-      p_observacao: document.getElementById('entrada-observacao').value.trim()
+
+    const arquivo = document.getElementById('entrada-nf').files?.[0];
+    if (!arquivo) {
+      mensagem('msg-entrada', 'Selecione a nota fiscal para continuar.', 'error');
+      button.disabled = false;
+      return;
+    }
+    if (arquivo.size > 10 * 1024 * 1024) {
+      mensagem('msg-entrada', 'O arquivo deve ter no máximo 10MB.', 'error');
+      button.disabled = false;
+      return;
+    }
+    const ext = (arquivo.name.split('.').pop() || '').toLowerCase();
+    if (!['pdf','jpg','jpeg','png'].includes(ext)) {
+      mensagem('msg-entrada', 'Formato inválido. Use PDF, JPG ou PNG.', 'error');
+      button.disabled = false;
+      return;
+    }
+
+    const pecaId = Number(document.getElementById('entrada-peca').value);
+    const quantidade = Number(document.getElementById('entrada-quantidade').value);
+    const custo = Number(document.getElementById('entrada-custo').value);
+    const observacao = document.getElementById('entrada-observacao').value.trim();
+
+    // 1) Registra a entrada e pega o id da movimentacao
+    const { data: movId, error } = await window.db.rpc('registrar_entrada_estoque', {
+      p_peca_id: pecaId,
+      p_quantidade: quantidade,
+      p_custo_unitario: custo,
+      p_observacao: observacao
     });
-    if (error) mensagem('msg-entrada', error.message, 'error');
-    else {
+
+    if (error) {
+      mensagem('msg-entrada', error.message, 'error');
+      button.disabled = false;
+      return;
+    }
+
+    // 2) Faz upload da NF no storage
+    const caminho = `pecas/${movId}/${Date.now()}-${arquivo.name}`;
+    const { error: erroUpload } = await window.db.storage
+      .from('notas-fiscais')
+      .upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
+
+    if (erroUpload) {
+      mensagem('msg-entrada', 'Entrada registrada, mas falha ao enviar NF: ' + erroUpload.message, 'error');
+      button.disabled = false;
+      return;
+    }
+
+    // 3) Registra o anexo na tabela
+    const { error: erroAnexo } = await window.db
+      .from('anexos_notas_fiscais')
+      .insert({
+        tipo: 'peca',
+        referencia_id: movId,
+        arquivo_nome: arquivo.name,
+        storage_path: caminho,
+        fornecedor: observacao,
+        valor_total: quantidade * custo
+      });
+
+    if (erroAnexo) {
+      mensagem('msg-entrada', 'Entrada e NF enviadas, mas falha ao registrar anexo: ' + erroAnexo.message, 'error');
+    } else {
       event.target.reset();
-      mensagem('msg-entrada', 'Entrada registrada e custo médio atualizado.', 'success');
+      document.getElementById('entrada-nf-nome').textContent = '';
+      mensagem('msg-entrada', 'Entrada registrada e nota fiscal enviada.', 'success');
       await Promise.all([carregarPecas(), carregarMovimentacoes(), carregarCustosPorVeiculo(), carregarCustosPorSetor()]);
     }
     button.disabled = false;

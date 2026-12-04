@@ -103,6 +103,11 @@
               <label class="form-label" for="comb-data">Data da entrega</label>
               <input type="date" class="form-control" id="comb-data" required>
             </div>
+            <div class="mb-3">
+              <label class="form-label" for="comb-arquivo">Nota fiscal (PDF, JPG ou PNG — máx. 10MB) *</label>
+              <input type="file" class="form-control" id="comb-arquivo" accept="application/pdf,image/jpeg,image/png" required>
+              <small class="text-muted" id="comb-arquivo-nome"></small>
+            </div>
             <button type="submit" class="btn btn-warehouse w-100" id="btn-entrada-comb">
               <i class="bi bi-plus-lg me-1"></i>Registrar entrada
             </button>
@@ -168,6 +173,6 @@
   </main>
 
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/combustivel.js?v=20261204-1"></script>
+  <script src="assets/js/combustivel.js?v=20261204-2"></script>
 </body>
 </html>
