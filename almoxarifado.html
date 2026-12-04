@@ -19,6 +19,7 @@
         <span class="brand-name"><strong>Brisa Transporte</strong><small>GESTÃO DE FROTA</small></span>
       </a>
       <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="combustivel.html"><i class="bi bi-fuel-pump me-1"></i>Combustível</a>
         <a class="btn btn-sm btn-outline-secondary" href="dashboard.html"><i class="bi bi-wrench-adjustable me-1"></i>Manutenção</a>
         <button class="btn btn-sm btn-danger" id="btn-sair" title="Sair"><i class="bi bi-box-arrow-right"></i><span class="ms-1">Sair</span></button>
       </div>
@@ -99,32 +100,6 @@
             <div class="col-12"><span class="form-feedback" id="msg-setor" aria-live="polite"></span></div>
           </div>
         </div>
-      </form>
-    </section>
-
-    <section class="warehouse-panel warehouse-mechanics d-none" id="painel-mecanicos">
-      <div class="panel-heading"><div><span class="panel-icon panel-icon-coral"><i class="bi bi-person-gear"></i></span><h2>Equipe de manutenção</h2></div></div>
-      <form id="form-mecanico" class="row g-3 align-items-end">
-        <div class="col-12 col-md-7">
-          <label class="form-label" for="funcionario-mecanico-busca">Funcionário</label>
-          <input class="form-control" id="funcionario-mecanico-busca" list="funcionarios-oficina-lista" autocomplete="off" placeholder="Digite o nome do funcionário..." required>
-          <datalist id="funcionarios-oficina-lista"></datalist>
-          <input type="hidden" id="funcionario-mecanico">
-        </div>
-        <div class="col-12 col-md-3"><label class="form-label" for="funcao-oficina">Função na oficina</label><select class="form-select" id="funcao-oficina"><option value="">Sem função (fora da manutenção)</option></select></div>
-        <div class="col-12 col-md-2 d-flex align-items-center gap-2"><button class="btn btn-warehouse w-100" type="submit" id="btn-salvar-mecanico">Salvar</button></div>
-        <div class="col-12"><span class="form-feedback" id="msg-mecanico" aria-live="polite"></span></div>
-        <div class="col-12 col-md-6"><label class="form-label" for="nova-funcao">Cadastrar nova função</label><input class="form-control" id="nova-funcao" maxlength="40" placeholder="Ex.: Chapista, Vidraceiro..."></div>
-        <div class="col-12 col-md-3 d-flex align-items-center gap-2"><button class="btn btn-outline-secondary w-100" type="button" id="btn-nova-funcao">Adicionar função</button></div>
-        <div class="col-12"><span class="form-feedback" id="msg-funcao" aria-live="polite"></span></div>
-        <div class="col-12"><hr class="my-1"></div>
-        <div class="col-12 col-md-7">
-          <label class="form-label" for="usuario-vinculo">Usuário do app (login)</label>
-          <select class="form-select" id="usuario-vinculo"><option value="">Carregando usuários...</option></select>
-          <div class="form-text">Conta que o funcionário usa para entrar. Sem vínculo, as ordens abertas pelo checklist ficam sem funcionário.</div>
-        </div>
-        <div class="col-12 col-md-3 d-flex align-items-center gap-2"><button class="btn btn-outline-secondary w-100" type="button" id="btn-vincular-usuario">Vincular usuário</button></div>
-        <div class="col-12"><span class="form-feedback" id="msg-vinculo" aria-live="polite"></span></div>
       </form>
     </section>
 
@@ -252,6 +227,6 @@
 
   <script src="assets/bootstrap/js/bootstrap.min.js"></script>
   <script src="assets/js/supabase-config.js"></script>
-  <script src="assets/js/almoxarifado.js?v=20261203-1"></script>
+  <script src="assets/js/almoxarifado.js?v=20261204-2"></script>
 </body>
 </html>

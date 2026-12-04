@@ -41,6 +41,171 @@
 
   console.log('✅ Dashboard iniciado para:', session.user.email);
 
+  // ---- Equipe de manutenção (função de oficina) ----
+  let usuariosCache = [];
+  let funcionariosCache = [];
+  let funcoesCache = [];
+
+  const rotuloFuncionario = (funcionario) => `${funcionario.nome_funcionario} (${funcionario.cod_funcionario})`;
+
+  function mensagem(id, texto, tipo) {
+    const elemento = document.getElementById(id);
+    if (!elemento) return;
+    elemento.textContent = texto;
+    elemento.className = `form-feedback ${tipo ? `is-${tipo}` : ''}`;
+  }
+
+  function atualizarOpcoesUsuarios() {
+    const selectUsuario = document.getElementById('usuario-vinculo');
+    const selectFuncionario = document.getElementById('funcionario-mecanico');
+    if (!selectUsuario || !selectFuncionario) return;
+    const funcionarioId = selectFuncionario.value;
+    const funcionarioSelecionado = funcionariosCache.find(item => item.id === funcionarioId);
+    const desejado = funcionarioSelecionado?.user_id || '';
+    const vinculos = new Map(funcionariosCache.filter(funcionario => funcionario.user_id).map(funcionario => [funcionario.user_id, funcionario]));
+    selectUsuario.innerHTML = '<option value="">Sem vínculo</option>' + usuariosCache.map(usuario => {
+      const dono = vinculos.get(usuario.id);
+      const sufixo = dono && dono.id !== funcionarioId ? ` • vinculado a ${dono.nome_funcionario}` : '';
+      return `<option value="${escapeHTML(usuario.id)}">${escapeHTML(usuario.nome)} (${escapeHTML(usuario.role)})${escapeHTML(sufixo)}</option>`;
+    }).join('');
+    selectUsuario.value = desejado;
+  }
+
+  function aplicarSelecaoFuncionario() {
+    const busca = document.getElementById('funcionario-mecanico-busca');
+    const funcionarioId = document.getElementById('funcionario-mecanico');
+    if (!busca || !funcionarioId) return;
+    const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
+    const funcionario = funcionariosCache.find(item =>
+      rotuloFuncionario(item).toLocaleLowerCase('pt-BR') === termo
+    );
+    funcionarioId.value = funcionario?.id || '';
+    const selectFuncao = document.getElementById('funcao-oficina');
+    if (selectFuncao) selectFuncao.value = funcionario?.funcao_id || '';
+    atualizarOpcoesUsuarios();
+  }
+
+  async function carregarFuncoes() {
+    const select = document.getElementById('funcao-oficina');
+    if (!select) return;
+    const anterior = select.value;
+    const { data, error } = await window.db
+      .from('funcoes_oficina')
+      .select('id, nome')
+      .eq('ativo', true)
+      .order('nome');
+    if (error) { mensagem('msg-mecanico', error.message, 'error'); return; }
+    funcoesCache = data || [];
+    select.innerHTML = '<option value="">Sem função (fora da manutenção)</option>' + funcoesCache.map(funcao =>
+      `<option value="${escapeHTML(funcao.id)}">${escapeHTML(funcao.nome)}</option>`
+    ).join('');
+    if (anterior) select.value = anterior;
+  }
+
+  async function carregarUsuarios() {
+    const select = document.getElementById('usuario-vinculo');
+    if (!select) return;
+    const { data, error } = await window.db.rpc('listar_usuarios_app');
+    if (error) {
+      select.innerHTML = '<option value="">Erro ao carregar usuários</option>';
+      mensagem('msg-vinculo', error.message, 'error');
+      return;
+    }
+    usuariosCache = data || [];
+    atualizarOpcoesUsuarios();
+  }
+
+  async function carregarFuncionarios() {
+    const busca = document.getElementById('funcionario-mecanico-busca');
+    const funcionarioId = document.getElementById('funcionario-mecanico');
+    const lista = document.getElementById('funcionarios-oficina-lista');
+    if (!busca || !funcionarioId || !lista) return;
+    const anterior = funcionarioId.value;
+    const { data, error } = await window.db
+      .from('funcionarios')
+      .select('id, cod_funcionario, nome_funcionario, funcao_id, user_id')
+      .order('nome_funcionario');
+    if (error) {
+      busca.placeholder = 'Erro ao carregar funcionários';
+      mensagem('msg-mecanico', error.message, 'error');
+      return;
+    }
+    funcionariosCache = data || [];
+    lista.innerHTML = funcionariosCache.map(funcionario =>
+      `<option value="${escapeHTML(rotuloFuncionario(funcionario))}"></option>`
+    ).join('');
+    busca.oninput = aplicarSelecaoFuncionario;
+    busca.onchange = aplicarSelecaoFuncionario;
+    const selecionado = funcionariosCache.find(item => item.id === anterior);
+    busca.value = selecionado ? rotuloFuncionario(selecionado) : '';
+    funcionarioId.value = selecionado?.id || '';
+    aplicarSelecaoFuncionario();
+  }
+
+  document.getElementById('form-mecanico')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = document.getElementById('btn-salvar-mecanico');
+    const funcionarioId = document.getElementById('funcionario-mecanico').value;
+    if (!funcionarioId) {
+      mensagem('msg-mecanico', 'Digite e selecione um funcionário cadastrado na lista.', 'error');
+      document.getElementById('funcionario-mecanico-busca').focus();
+      return;
+    }
+    const funcaoSelecionada = document.getElementById('funcao-oficina').value;
+    button.disabled = true;
+    mensagem('msg-mecanico', '', '');
+    const { error } = await window.db.rpc('definir_funcionario_funcao', {
+      p_funcionario_id: funcionarioId,
+      p_funcao_id: funcaoSelecionada ? Number(funcaoSelecionada) : null
+    });
+    if (error) mensagem('msg-mecanico', error.message, 'error');
+    else { mensagem('msg-mecanico', 'Função atualizada.', 'success'); await carregarFuncionarios(); }
+    button.disabled = false;
+  });
+
+  document.getElementById('btn-nova-funcao')?.addEventListener('click', async () => {
+    const button = document.getElementById('btn-nova-funcao');
+    const input = document.getElementById('nova-funcao');
+    const nome = input.value.trim();
+    if (!nome) { mensagem('msg-funcao', 'Informe o nome da função.', 'error'); return; }
+    button.disabled = true;
+    mensagem('msg-funcao', '', '');
+    const { data, error } = await window.db.rpc('criar_funcao_oficina', { p_nome: nome });
+    if (error) mensagem('msg-funcao', error.message, 'error');
+    else {
+      input.value = '';
+      await carregarFuncoes();
+      document.getElementById('funcao-oficina').value = String(data);
+      mensagem('msg-funcao', `Função "${nome}" disponível. Selecione o funcionário e clique em Salvar.`, 'success');
+    }
+    button.disabled = false;
+  });
+
+  document.getElementById('btn-vincular-usuario')?.addEventListener('click', async () => {
+    const button = document.getElementById('btn-vincular-usuario');
+    const funcionarioId = document.getElementById('funcionario-mecanico').value;
+    if (!funcionarioId) { mensagem('msg-vinculo', 'Selecione um funcionário acima.', 'error'); return; }
+    button.disabled = true;
+    mensagem('msg-vinculo', '', '');
+    const { error } = await window.db.rpc('definir_funcionario_vinculo', {
+      p_funcionario_id: funcionarioId,
+      p_user_id: document.getElementById('usuario-vinculo').value || null
+    });
+    if (error) mensagem('msg-vinculo', error.message, 'error');
+    else { mensagem('msg-vinculo', 'Vínculo atualizado.', 'success'); await carregarFuncionarios(); }
+    button.disabled = false;
+  });
+
+  async function carregarEquipe() {
+    const cargas = [carregarFuncoes()];
+    if (perfil.role === 'admin') {
+      document.getElementById('bloco-vinculo-usuario')?.classList.remove('d-none');
+      cargas.push(carregarUsuarios());
+    }
+    cargas.push(carregarFuncionarios());
+    await Promise.all(cargas);
+  }
+
   // ---- KPIs (Ordens de Serviço) ----
   async function carregarKPIs() {
     const { data: osList, error } = await window.db
@@ -203,8 +368,166 @@
 
   document.getElementById('tabela-manutencao-os').addEventListener('click', (event) => {
     const button = event.target.closest('.btn-tratar-os');
-    if (button) window.abrirModalConcluirOS(button.dataset.id, button.dataset.placa);
+    if (button) window.abrirModalEquipeOS(button.dataset.id, button.dataset.placa);
   });
+
+  // Função global para abrir modal de associação de equipe à OS (passo 1)
+  window.abrirModalEquipeOS = async function(osId, placa) {
+    const modalAntigo = document.getElementById('modal-equipe-os');
+    if (modalAntigo) modalAntigo.remove();
+
+    // Carrega a OS (equipe já associada) + lista de mecânicos
+    const [{ data: ordem, error: erroOS }, { data: mecanicos, error: erroMecanicos }] = await Promise.all([
+      window.db.from('ordens_servico')
+        .select('descricao, ordens_servico_mecanicos(funcionario_id, especialidade), itens_ordem_servico(id, quantidade, pecas(nome, unidade))')
+        .eq('id', osId)
+        .single(),
+      window.db.from('funcionarios')
+        .select('id, cod_funcionario, nome_funcionario, funcoes_oficina(nome)')
+        .not('funcao_id', 'is', null)
+        .order('nome_funcionario')
+    ]);
+
+    if (erroOS) { alert('Não foi possível carregar a OS: ' + erroOS.message); return; }
+    if (erroMecanicos) { alert('Não foi possível carregar a equipe: ' + erroMecanicos.message); return; }
+
+    const equipe = ordem.ordens_servico_mecanicos || [];
+    const itens = ordem.itens_ordem_servico || [];
+
+    const mecanicoOptions = (mecanicos || []).map(m =>
+      `<option value="${escapeHTML(m.id)}" data-especialidade="${escapeHTML(m.funcoes_oficina?.nome || '')}">${escapeHTML(m.nome_funcionario)} (${escapeHTML(m.cod_funcionario)})</option>`
+    ).join('');
+
+    const linhasEquipe = equipe.length
+      ? equipe.map(item => `
+          <div class="row g-2 align-items-end equipe-line mb-2">
+            <div class="col-7"><label class="form-label small">Membro da equipe</label><select class="form-select equipe-mecanico" required><option value="">Selecione...</option>${mecanicoOptions}</select></div>
+            <div class="col-4"><label class="form-label small">Especialidade</label><input class="form-control equipe-especialidade" maxlength="80" required value="${escapeHTML(item.especialidade)}" placeholder="Ex.: Eletricista"></div>
+            <div class="col-1"><button type="button" class="btn btn-outline-danger btn-sm remove-equipe" aria-label="Remover"><i class="bi bi-x-lg"></i></button></div>
+          </div>`)
+      : `
+          <div class="row g-2 align-items-end equipe-line mb-2">
+            <div class="col-7"><label class="form-label small">Membro da equipe</label><select class="form-select equipe-mecanico" required><option value="">Selecione...</option>${mecanicoOptions}</select></div>
+            <div class="col-4"><label class="form-label small">Especialidade</label><input class="form-control equipe-especialidade" maxlength="80" required placeholder="Ex.: Eletricista"></div>
+            <div class="col-1"><button type="button" class="btn btn-outline-danger btn-sm remove-equipe" aria-label="Remover"><i class="bi bi-x-lg"></i></button></div>
+          </div>`;
+
+    const pecasExistentesHtml = itens.length
+      ? `<div class="mb-3"><small class="text-muted">Peças liberadas pelo Almoxarifado para esta OS:</small><div class="mt-1">${itens.map(item => `<span class="badge text-bg-light border me-1 mb-1">${escapeHTML(item.pecas?.nome || 'Peça')} × ${Number(item.quantidade).toLocaleString('pt-BR')} ${escapeHTML(item.pecas?.unidade || '')}</span>`).join('')}</div></div>`
+      : `<div class="mb-3"><small class="text-muted">Nenhuma peça liberada ainda. O Almoxarifado libera as peças para esta OS.</small></div>`;
+
+    const modalHtml = `
+      <div class="modal fade" id="modal-equipe-os" tabindex="-1">
+        <div class="modal-dialog">
+          <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+              <h5 class="modal-title"><i class="bi bi-people me-2"></i>Associar equipe à OS — Veículo ${escapeHTML(placa)}</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+              <p class="small text-muted">${escapeHTML(ordem.descricao || '')}</p>
+              <form id="form-equipe-os">
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Equipe (mínimo 1 membro)</label>
+                  <div id="equipe-lines">${linhasEquipe}</div>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-add-equipe"><i class="bi bi-plus-lg me-1"></i>Adicionar membro</button>
+                </div>
+                ${pecasExistentesHtml}
+                <div id="equipe-feedback" class="form-feedback" aria-live="polite"></div>
+                <button type="submit" class="btn btn-primary w-100 fw-bold mt-3" id="btn-salvar-equipe">Salvar equipe</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    const modalEl = document.getElementById('modal-equipe-os');
+    const modalBS = new bootstrap.Modal(modalEl);
+    modalBS.show();
+
+    // Pré-seleciona mecânicos já associados
+    equipe.forEach((item, index) => {
+      const select = modalEl.querySelectorAll('.equipe-mecanico')[index];
+      if (select) select.value = item.funcionario_id;
+    });
+
+    // Auto-preenche especialidade ao selecionar mecânico
+    modalEl.addEventListener('change', (event) => {
+      const select = event.target.closest('.equipe-mecanico');
+      if (!select) return;
+      const especialidade = select.selectedOptions[0]?.dataset.especialidade || '';
+      if (especialidade) select.closest('.equipe-line').querySelector('.equipe-especialidade').value = especialidade;
+    });
+
+    // Adicionar membro
+    modalEl.querySelector('#btn-add-equipe').addEventListener('click', () => {
+      const base = modalEl.querySelector('.equipe-line');
+      const linha = base.cloneNode(true);
+      linha.querySelector('.equipe-mecanico').value = '';
+      linha.querySelector('.equipe-especialidade').value = '';
+      modalEl.querySelector('#equipe-lines').appendChild(linha);
+    });
+
+    // Remover linha de membro da equipe (mantém pelo menos 1)
+    modalEl.addEventListener('click', (event) => {
+      const removeBtn = event.target.closest('.remove-equipe');
+      if (!removeBtn) return;
+      const linha = removeBtn.closest('.equipe-line');
+      if (!linha) return;
+      const totalEquipe = modalEl.querySelectorAll('#equipe-lines .equipe-line').length;
+      if (totalEquipe > 1) linha.remove();
+    });
+
+    // Submit: salva apenas a equipe (peças são liberadas pelo Almoxarifado)
+    modalEl.querySelector('#form-equipe-os').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feedback = modalEl.querySelector('#equipe-feedback');
+      feedback.textContent = '';
+      feedback.className = 'form-feedback';
+
+      const linhasEquipe = [...modalEl.querySelectorAll('.equipe-line')];
+      const mecanicos = linhasEquipe.map(linha => ({
+        funcionario_id: linha.querySelector('.equipe-mecanico').value,
+        especialidade: linha.querySelector('.equipe-especialidade').value.trim()
+      }));
+      if (mecanicos.some(item => !item.funcionario_id || !item.especialidade)) {
+        feedback.textContent = 'Selecione cada membro e informe sua especialidade.';
+        feedback.className = 'form-feedback is-error';
+        return;
+      }
+      if (new Set(mecanicos.map(item => item.funcionario_id)).size !== mecanicos.length) {
+        feedback.textContent = 'Não repita o mesmo membro na equipe.';
+        feedback.className = 'form-feedback is-error';
+        return;
+      }
+
+      const botao = modalEl.querySelector('#btn-salvar-equipe');
+      botao.disabled = true;
+      botao.textContent = 'Salvando...';
+
+      const { error } = await window.db.rpc('registrar_saida_estoque_os', {
+        p_ordem_id: osId,
+        p_mecanicos: mecanicos,
+        p_itens: []
+      });
+
+      if (error) {
+        feedback.textContent = error.message;
+        feedback.className = 'form-feedback is-error';
+        botao.disabled = false;
+        botao.textContent = 'Salvar equipe';
+        return;
+      }
+
+      modalBS.hide();
+      carregarOrdensServicoManutencao();
+      carregarKPIs();
+      // Abre o modal de conclusão (horas + confirmação de peças)
+      window.abrirModalConcluirOS(osId, placa);
+    });
+  };
 
   // Função global para abrir modal de conclusão de OS
   window.abrirModalConcluirOS = async function(osId, placa) {
@@ -222,7 +545,7 @@
     }
     const equipe = ordem.ordens_servico_mecanicos || [];
     if (!equipe.length) {
-      alert('Associe pelo menos um mecânico à OS no Almoxarifado antes de concluir.');
+      alert('Associe a equipe à OS antes de concluir. Clique em "Tratar OS" para definir a equipe.');
       return;
     }
 
@@ -451,4 +774,5 @@
 
   carregarKPIs();
   carregarOrdensServicoManutencao();
+  carregarEquipe();
 })();

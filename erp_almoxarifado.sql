@@ -412,8 +412,8 @@ BEGIN
   FROM public.profiles
   WHERE id = auth.uid();
 
-  IF COALESCE(v_role, '') <> 'admin' THEN
-    RAISE EXCEPTION 'Somente administradores podem gerenciar a equipe da manutenção';
+  IF COALESCE(v_role, '') NOT IN ('admin', 'manutencao') THEN
+    RAISE EXCEPTION 'Somente administradores ou a manutenção podem gerenciar a equipe da manutenção';
   END IF;
   IF p_funcionario_id IS NULL THEN
     RAISE EXCEPTION 'Selecione um funcionário';
@@ -450,8 +450,8 @@ BEGIN
   FROM public.profiles
   WHERE id = auth.uid();
 
-  IF COALESCE(v_role, '') <> 'admin' THEN
-    RAISE EXCEPTION 'Somente administradores podem cadastrar funções de oficina';
+  IF COALESCE(v_role, '') NOT IN ('admin', 'manutencao') THEN
+    RAISE EXCEPTION 'Somente administradores ou a manutenção podem cadastrar funções de oficina';
   END IF;
 
   v_nome := NULLIF(trim(p_nome), '');
@@ -747,8 +747,8 @@ BEGIN
     OR COALESCE(jsonb_typeof(p_mecanicos), '') <> 'array' THEN
     RAISE EXCEPTION 'As listas de mecânicos e peças devem ser arrays';
   END IF;
-  IF jsonb_array_length(p_mecanicos) = 0 THEN
-    RAISE EXCEPTION 'Associe pelo menos um mecânico à ordem de serviço';
+  IF jsonb_array_length(p_itens) = 0 AND jsonb_array_length(p_mecanicos) = 0 THEN
+    RAISE EXCEPTION 'Informe pelo menos uma peça ou um membro da equipe';
   END IF;
   IF EXISTS (
     SELECT 1
@@ -768,37 +768,41 @@ BEGIN
     RAISE EXCEPTION 'Ordem não encontrada ou já concluída';
   END IF;
 
-  v_mecanico_id := (p_mecanicos->0->>'funcionario_id')::uuid;
-  SELECT nome_funcionario INTO v_mecanico_nome
-  FROM public.funcionarios
-  WHERE id = v_mecanico_id AND funcao_id IS NOT NULL;
+  -- A equipe é opcional: o Almoxarifado pode liberar apenas peças;
+  -- a Manutenção associa a equipe depois.
+  IF jsonb_array_length(p_mecanicos) > 0 THEN
+    v_mecanico_id := (p_mecanicos->0->>'funcionario_id')::uuid;
+    SELECT nome_funcionario INTO v_mecanico_nome
+    FROM public.funcionarios
+    WHERE id = v_mecanico_id AND funcao_id IS NOT NULL;
 
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Selecione funcionários da equipe da manutenção';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Selecione funcionários da equipe da manutenção';
+    END IF;
+
+    FOR v_mecanico IN SELECT value FROM jsonb_array_elements(p_mecanicos)
+    LOOP
+      IF COALESCE(trim(v_mecanico->>'especialidade'), '') = '' THEN
+        RAISE EXCEPTION 'Informe a especialidade de cada mecânico';
+      END IF;
+      IF NOT EXISTS (
+        SELECT 1 FROM public.funcionarios
+        WHERE id = (v_mecanico->>'funcionario_id')::uuid AND funcao_id IS NOT NULL
+      ) THEN
+        RAISE EXCEPTION 'Um dos funcionários selecionados não pertence à equipe da manutenção';
+      END IF;
+
+      INSERT INTO public.ordens_servico_mecanicos (
+        ordem_servico_id, funcionario_id, especialidade
+      ) VALUES (
+        p_ordem_id,
+        (v_mecanico->>'funcionario_id')::uuid,
+        trim(v_mecanico->>'especialidade')
+      )
+      ON CONFLICT (ordem_servico_id, funcionario_id)
+      DO UPDATE SET especialidade = EXCLUDED.especialidade;
+    END LOOP;
   END IF;
-
-  FOR v_mecanico IN SELECT value FROM jsonb_array_elements(p_mecanicos)
-  LOOP
-    IF COALESCE(trim(v_mecanico->>'especialidade'), '') = '' THEN
-      RAISE EXCEPTION 'Informe a especialidade de cada mecânico';
-    END IF;
-    IF NOT EXISTS (
-      SELECT 1 FROM public.funcionarios
-      WHERE id = (v_mecanico->>'funcionario_id')::uuid AND funcao_id IS NOT NULL
-    ) THEN
-      RAISE EXCEPTION 'Um dos funcionários selecionados não pertence à equipe da manutenção';
-    END IF;
-
-    INSERT INTO public.ordens_servico_mecanicos (
-      ordem_servico_id, funcionario_id, especialidade
-    ) VALUES (
-      p_ordem_id,
-      (v_mecanico->>'funcionario_id')::uuid,
-      trim(v_mecanico->>'especialidade')
-    )
-    ON CONFLICT (ordem_servico_id, funcionario_id)
-    DO UPDATE SET especialidade = EXCLUDED.especialidade;
-  END LOOP;
 
   FOR v_item IN
     SELECT (item->>'peca_id')::bigint AS peca_id,
@@ -847,8 +851,8 @@ BEGIN
   END LOOP;
 
   UPDATE public.ordens_servico
-  SET mecanico_id = v_mecanico_id,
-      mecanico = v_mecanico_nome
+  SET mecanico_id = COALESCE(v_mecanico_id, mecanico_id),
+      mecanico = COALESCE(v_mecanico_nome, mecanico)
   WHERE id = p_ordem_id;
 END;
 $$;
@@ -1196,5 +1200,149 @@ GRANT USAGE, SELECT ON SEQUENCE public.mapa_abastecimento_id_seq TO authenticate
 -- Tabelas de apoio da tela de abastecimento (combos de veículo/linha/motorista).
 GRANT SELECT ON public.veiculos, public.linhas TO authenticated;
 GRANT SELECT (id, cod_funcionario, nome_funcionario) ON public.funcionarios TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+
+-- ============================================================================
+-- CONTROLE DE COMBUSTÍVEL
+-- Entradas (caminhão-pipa) em combustivel_entradas;
+-- saídas são os abastecimentos em mapa_abastecimento.
+-- Saldo = soma(entradas) - soma(saídas) por tipo.
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.combustivel_entradas (
+  id bigserial PRIMARY KEY,
+  tipo_combustivel text NOT NULL,
+  quantidade_litros numeric(12, 3) NOT NULL CHECK (quantidade_litros > 0),
+  valor_unitario numeric(14, 4) NOT NULL CHECK (valor_unitario >= 0),
+  valor_total numeric(16, 4) GENERATED ALWAYS AS (quantidade_litros * valor_unitario) STORED,
+  fornecedor text NOT NULL,
+  nota_fiscal text,
+  data_entrada date NOT NULL DEFAULT current_date,
+  usuario_id uuid REFERENCES auth.users (id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT combustivel_entradas_tipo_check
+    CHECK (tipo_combustivel IN ('DIESEL S10', 'DIESEL S500'))
+);
+
+CREATE INDEX IF NOT EXISTS combustivel_entradas_tipo_idx
+  ON public.combustivel_entradas (tipo_combustivel);
+CREATE INDEX IF NOT EXISTS combustivel_entradas_data_idx
+  ON public.combustivel_entradas (data_entrada);
+
+ALTER TABLE public.combustivel_entradas ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS combustivel_entradas_select ON public.combustivel_entradas;
+CREATE POLICY combustivel_entradas_select ON public.combustivel_entradas
+  FOR SELECT TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ));
+
+DROP POLICY IF EXISTS combustivel_entradas_insert ON public.combustivel_entradas;
+CREATE POLICY combustivel_entradas_insert ON public.combustivel_entradas
+  FOR INSERT TO authenticated
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ));
+
+DROP POLICY IF EXISTS combustivel_entradas_update ON public.combustivel_entradas;
+CREATE POLICY combustivel_entradas_update ON public.combustivel_entradas
+  FOR UPDATE TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role IN ('admin', 'manutencao')
+  ));
+
+DROP POLICY IF EXISTS combustivel_entradas_delete ON public.combustivel_entradas;
+CREATE POLICY combustivel_entradas_delete ON public.combustivel_entradas
+  FOR DELETE TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = auth.uid() AND p.role = 'admin'
+  ));
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.combustivel_entradas TO authenticated;
+GRANT USAGE, SELECT ON SEQUENCE public.combustivel_entradas_id_seq TO authenticated;
+
+-- View de saldo por tipo de combustível
+CREATE OR REPLACE VIEW public.combustivel_saldo AS
+SELECT
+  tipos.tipo_combustivel,
+  COALESCE(entradas.total_litros, 0) AS total_entrado,
+  COALESCE(saidas.total_litros, 0) AS total_consumido,
+  COALESCE(entradas.total_litros, 0) - COALESCE(saidas.total_litros, 0) AS saldo_atual,
+  COALESCE(entradas.total_valor, 0) AS total_gasto
+FROM (
+  SELECT unnest(ARRAY['DIESEL S10', 'DIESEL S500']) AS tipo_combustivel
+) tipos
+LEFT JOIN (
+  SELECT tipo_combustivel, sum(quantidade_litros) AS total_litros, sum(valor_total) AS total_valor
+  FROM public.combustivel_entradas
+  GROUP BY tipo_combustivel
+) entradas ON entradas.tipo_combustivel = tipos.tipo_combustivel
+LEFT JOIN (
+  SELECT tipo_abastecimento AS tipo_combustivel, sum(qtd_litros) AS total_litros
+  FROM public.mapa_abastecimento
+  WHERE tipo_abastecimento IN ('DIESEL S10', 'DIESEL S500')
+  GROUP BY tipo_abastecimento
+) saidas ON saidas.tipo_combustivel = tipos.tipo_combustivel;
+
+GRANT SELECT ON public.combustivel_saldo TO authenticated;
+
+-- RPC para registrar entrada de combustível
+CREATE OR REPLACE FUNCTION public.registrar_entrada_combustivel(
+  p_tipo text,
+  p_quantidade_litros numeric,
+  p_valor_unitario numeric,
+  p_fornecedor text,
+  p_nota_fiscal text DEFAULT NULL,
+  p_data_entrada date DEFAULT NULL
+)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE
+  v_role text;
+  v_id bigint;
+BEGIN
+  SELECT role INTO v_role FROM public.profiles WHERE id = auth.uid();
+  IF COALESCE(v_role, '') NOT IN ('admin', 'manutencao') THEN
+    RAISE EXCEPTION 'Sem permissão para registrar entrada de combustível';
+  END IF;
+  IF p_tipo NOT IN ('DIESEL S10', 'DIESEL S500') THEN
+    RAISE EXCEPTION 'Tipo de combustível inválido';
+  END IF;
+  IF p_quantidade_litros IS NULL OR p_quantidade_litros <= 0 THEN
+    RAISE EXCEPTION 'Informe a quantidade de litros';
+  END IF;
+  IF p_valor_unitario IS NULL OR p_valor_unitario < 0 THEN
+    RAISE EXCEPTION 'Informe o valor unitário';
+  END IF;
+  IF p_fornecedor IS NULL OR length(trim(p_fornecedor)) = 0 THEN
+    RAISE EXCEPTION 'Informe o fornecedor';
+  END IF;
+
+  INSERT INTO public.combustivel_entradas (
+    tipo_combustivel, quantidade_litros, valor_unitario,
+    fornecedor, nota_fiscal, data_entrada, usuario_id
+  ) VALUES (
+    p_tipo, p_quantidade_litros, p_valor_unitario,
+    trim(p_fornecedor), NULLIF(trim(p_nota_fiscal), ''),
+    COALESCE(p_data_entrada, current_date), auth.uid()
+  ) RETURNING id INTO v_id;
+
+  RETURN v_id;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.registrar_entrada_combustivel(text, numeric, numeric, text, text, date)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.registrar_entrada_combustivel(text, numeric, numeric, text, text, date)
+  TO authenticated;
 
 NOTIFY pgrst, 'reload schema';

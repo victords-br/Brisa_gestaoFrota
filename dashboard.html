@@ -24,7 +24,7 @@
                 <img class="brand-logo" src="assets/brisa-logo.svg" alt="">
                 <span class="brand-name"><strong>Brisa Transporte</strong><small>GESTÃO DE FROTA</small></span>
             </a>
-            <div class="d-flex align-items-center"><a class="btn btn-outline-secondary btn-sm me-2" role="button" href="/portaria.html">Tela Portaria</a><a class="btn btn-outline-primary btn-sm me-2" role="button" href="/almoxarifado.html">Almoxarifado</a><a class="btn btn-outline-primary btn-sm me-2" role="button" href="/index.html">Novo Checklist</a><button class="btn btn-danger btn-sm" id="btn-sair">Sair</button></div>
+            <div class="d-flex align-items-center"><a class="btn btn-outline-secondary btn-sm me-2" role="button" href="/portaria.html">Tela Portaria</a><a class="btn btn-outline-primary btn-sm me-2" role="button" href="/almoxarifado.html">Almoxarifado</a><a class="btn btn-outline-primary btn-sm me-2" role="button" href="/combustivel.html">Combustível</a><a class="btn btn-outline-primary btn-sm me-2" role="button" href="/index.html">Novo Checklist</a><button class="btn btn-danger btn-sm" id="btn-sair">Sair</button></div>
         </div>
     </nav>
     <main class="container-fluid dashboard-shell">
@@ -84,6 +84,42 @@
         <div class="row mb-4">
             <div class="col-12">
                 <section class="ops-section">
+                    <header class="ops-section-header d-flex align-items-center gap-2 py-3">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-person-gear text-danger me-2"></i>Equipe de manutenção</h5>
+                    </header>
+                    <div class="ops-section-body">
+                        <form id="form-mecanico" class="row g-3 align-items-end">
+                            <div class="col-12 col-md-7">
+                                <label class="form-label" for="funcionario-mecanico-busca">Funcionário</label>
+                                <input class="form-control" id="funcionario-mecanico-busca" list="funcionarios-oficina-lista" autocomplete="off" placeholder="Digite o nome do funcionário..." required>
+                                <datalist id="funcionarios-oficina-lista"></datalist>
+                                <input type="hidden" id="funcionario-mecanico">
+                            </div>
+                            <div class="col-12 col-md-3"><label class="form-label" for="funcao-oficina">Função na oficina</label><select class="form-select" id="funcao-oficina"><option value="">Sem função (fora da manutenção)</option></select></div>
+                            <div class="col-12 col-md-2"><button class="btn btn-primary w-100" type="submit" id="btn-salvar-mecanico">Salvar</button></div>
+                            <div class="col-12"><span class="form-feedback" id="msg-mecanico" aria-live="polite"></span></div>
+                            <div class="col-12 col-md-6"><label class="form-label" for="nova-funcao">Cadastrar nova função</label><input class="form-control" id="nova-funcao" maxlength="40" placeholder="Ex.: Chapista, Vidraceiro..."></div>
+                            <div class="col-12 col-md-3"><button class="btn btn-outline-secondary w-100" type="button" id="btn-nova-funcao">Adicionar função</button></div>
+                            <div class="col-12"><span class="form-feedback" id="msg-funcao" aria-live="polite"></span></div>
+                            <div class="col-12 d-none" id="bloco-vinculo-usuario">
+                                <hr class="my-1">
+                                <label class="form-label" for="usuario-vinculo">Usuário do app (login)</label>
+                                <div class="row g-2">
+                                    <div class="col-12 col-md-7"><select class="form-select" id="usuario-vinculo"><option value="">Carregando usuários...</option></select></div>
+                                    <div class="col-12 col-md-3"><button class="btn btn-outline-secondary w-100" type="button" id="btn-vincular-usuario">Vincular usuário</button></div>
+                                </div>
+                                <div class="form-text">Conta que o funcionário usa para entrar. Sem vínculo, as ordens abertas pelo checklist ficam sem funcionário.</div>
+                                <span class="form-feedback" id="msg-vinculo" aria-live="polite"></span>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-12">
+                <section class="ops-section">
                     <header class="ops-section-header d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
                         <h5 class="fw-bold mb-0"><svg class="bi bi-tools text-warning me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                                 <path d="M1 0 0 1l2.2 3.081a1 1 0 0 0 .815.419h.07a1 1 0 0 1 .708.293l2.675 2.675-2.617 2.654A3.003 3.003 0 0 0 0 13a3 3 0 1 0 5.878-.851l2.654-2.617.968.968-.305.914a1 1 0 0 0 .242 1.023l3.27 3.27a.997.997 0 0 0 1.414 0l1.586-1.586a.997.997 0 0 0 0-1.414l-3.27-3.27a1 1 0 0 0-1.023-.242L10.5 9.5l-.96-.96 2.68-2.643A3.005 3.005 0 0 0 16 3q0-.405-.102-.777l-2.14 2.141L12 4l-.364-1.757L13.777.102a3 3 0 0 0-3.675 3.68L7.462 6.46 4.793 3.793a1 1 0 0 1-.293-.707v-.071a1 1 0 0 0-.419-.814zm9.646 10.646a.5.5 0 0 1 .708 0l2.914 2.915a.5.5 0 0 1-.707.707l-2.915-2.914a.5.5 0 0 1 0-.708M3 11l.471.242.529.026.287.445.445.287.026.529L5 13l-.242.471-.026.529-.445.287-.287.445-.529.026L3 15l-.471-.242L2 14.732l-.287-.445L1.268 14l-.026-.529L1 13l.242-.471.026-.529.445-.287.287-.445.529-.026z"></path>
@@ -113,7 +149,7 @@
     </main>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="assets/js/supabase-config.js"></script>
-    <script src="assets/js/dashboard.js?v=20261203-1"></script>
+    <script src="assets/js/dashboard.js?v=20261204-3"></script>
 </body>
 
 </html>

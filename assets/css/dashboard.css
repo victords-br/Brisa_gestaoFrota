@@ -185,6 +185,10 @@
 .dashboard-page .ops-card { box-shadow: 0 4px 12px rgba(25, 55, 45, 0.045); }
 .dashboard-page .ops-card:hover { box-shadow: 0 8px 18px rgba(25, 55, 45, 0.09); }
 
+.form-feedback { display: block; margin-top: 0.5rem; font-size: 0.82rem; font-weight: 600; }
+.form-feedback.is-error { color: #a3312c; }
+.form-feedback.is-success { color: var(--dash-green); }
+
 @media (min-width: 1200px) {
   .dashboard-shell > .row:first-of-type { --bs-gutter-x: 1rem; --bs-gutter-y: 1rem; }
 }
