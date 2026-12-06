@@ -11,7 +11,9 @@
   const SUPABASE_ANON_KEY = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc5NjQzMjc2MCwiZXhwIjo0OTUyMTA2MzYwLCJyb2xlIjoiYW5vbiJ9._NjJqXPjczBTh5mAWydxPymBrV0oeMMg85F1ojXyG6o';
 
   const { createClient } = window.supabase;
-  window.db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  window.db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    db: { schema: 'gestaofrota' }
+  });
   console.log('✅ Supabase conectado com sucesso.');
 
   // ---- Número de WhatsApp de destino ----
