@@ -7,8 +7,8 @@
     return;
   }
 
-  const SUPABASE_URL = 'https://lzhonlgoumadhdnyhzqm.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx6aG9ubGdvdW1hZGhkbnloenFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwOTA2ODQsImV4cCI6MjEwNzY2NjY4NH0.RJ2ehWCoU-XdqvpFHaEjCWe-BqJ4sBSVWE-Sog4KWGA';
+  const SUPABASE_URL = 'https://supabase.brisatransportes.com';
+  const SUPABASE_ANON_KEY = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc5NjQzMjc2MCwiZXhwIjo0OTUyMTA2MzYwLCJyb2xlIjoiYW5vbiJ9._NjJqXPjczBTh5mAWydxPymBrV0oeMMg85F1ojXyG6o';
 
   const { createClient } = window.supabase;
   window.db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
