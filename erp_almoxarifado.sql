@@ -339,7 +339,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.setores TO authenticated;
 GRANT USAGE, SELECT ON SEQUENCE public.funcoes_oficina_id_seq TO authenticated;
 GRANT USAGE, SELECT ON SEQUENCE public.pecas_id_seq TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.registrar_entrada_estoque(
+CREATE OR REPLACE FUNCTION gestaofrota.registrar_entrada_estoque(
   p_peca_id bigint,
   p_quantidade numeric,
   p_custo_unitario numeric,
@@ -348,7 +348,7 @@ CREATE OR REPLACE FUNCTION public.registrar_entrada_estoque(
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = gestaofrota, pg_temp
 AS $$
 DECLARE
   v_role text;
@@ -356,7 +356,7 @@ DECLARE
   v_custo_medio numeric(14, 4);
 BEGIN
   SELECT role INTO v_role
-  FROM public.profiles
+  FROM gestaofrota.profiles
   WHERE id = auth.uid();
 
   IF COALESCE(v_role, '') NOT IN ('admin', 'manutencao') THEN
@@ -368,7 +368,7 @@ BEGIN
 
   SELECT saldo_estoque, custo_medio
   INTO v_saldo, v_custo_medio
-  FROM public.pecas
+  FROM gestaofrota.pecas
   WHERE id = p_peca_id AND ativo
   FOR UPDATE;
 
@@ -376,7 +376,7 @@ BEGIN
     RAISE EXCEPTION 'Peça não encontrada ou inativa';
   END IF;
 
-  UPDATE public.pecas
+  UPDATE gestaofrota.pecas
   SET custo_medio = CASE
         WHEN v_saldo + p_quantidade = 0 THEN 0
         ELSE ((v_saldo * v_custo_medio) + (p_quantidade * p_custo_unitario)) / (v_saldo + p_quantidade)
@@ -385,31 +385,31 @@ BEGIN
       updated_at = now()
   WHERE id = p_peca_id;
 
-  INSERT INTO public.movimentacoes_estoque (
+  INSERT INTO gestaofrota.movimentacoes_estoque (
     peca_id, tipo, quantidade, custo_unitario, usuario_id, observacao
   ) VALUES (
     p_peca_id, 'entrada', p_quantidade, p_custo_unitario, auth.uid(), p_observacao
   );
 END;
-$$;
+$;
 
 -- Define a função de oficina do funcionário. funcao_id NULL = fora da manutenção.
 DROP FUNCTION IF EXISTS public.definir_funcionario_mecanico(uuid, boolean);
 
-CREATE OR REPLACE FUNCTION public.definir_funcionario_funcao(
+CREATE OR REPLACE FUNCTION gestaofrota.definir_funcionario_funcao(
   p_funcionario_id uuid,
   p_funcao_id bigint
 )
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = gestaofrota, pg_temp
 AS $$
 DECLARE
   v_role text;
 BEGIN
   SELECT role INTO v_role
-  FROM public.profiles
+  FROM gestaofrota.profiles
   WHERE id = auth.uid();
 
   IF COALESCE(v_role, '') NOT IN ('admin', 'manutencao') THEN
@@ -419,12 +419,12 @@ BEGIN
     RAISE EXCEPTION 'Selecione um funcionário';
   END IF;
   IF p_funcao_id IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM public.funcoes_oficina WHERE id = p_funcao_id AND ativo
+    SELECT 1 FROM gestaofrota.funcoes_oficina WHERE id = p_funcao_id AND ativo
   ) THEN
     RAISE EXCEPTION 'Função de oficina não encontrada';
   END IF;
 
-  UPDATE public.funcionarios
+  UPDATE gestaofrota.funcionarios
   SET funcao_id = p_funcao_id
   WHERE id = p_funcionario_id;
 
@@ -435,11 +435,11 @@ END;
 $$;
 
 -- Cadastra uma função de oficina e devolve o id (reaproveita se o nome já existir).
-CREATE OR REPLACE FUNCTION public.criar_funcao_oficina(p_nome text)
+CREATE OR REPLACE FUNCTION gestaofrota.criar_funcao_oficina(p_nome text)
 RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = gestaofrota, pg_temp
 AS $$
 DECLARE
   v_role text;
@@ -447,7 +447,7 @@ DECLARE
   v_nome text;
 BEGIN
   SELECT role INTO v_role
-  FROM public.profiles
+  FROM gestaofrota.profiles
   WHERE id = auth.uid();
 
   IF COALESCE(v_role, '') NOT IN ('admin', 'manutencao') THEN
@@ -459,7 +459,7 @@ BEGIN
     RAISE EXCEPTION 'Informe o nome da função';
   END IF;
 
-  INSERT INTO public.funcoes_oficina (nome)
+  INSERT INTO gestaofrota.funcoes_oficina (nome)
   VALUES (v_nome)
   ON CONFLICT (nome) DO UPDATE SET ativo = true
   RETURNING id INTO v_id;

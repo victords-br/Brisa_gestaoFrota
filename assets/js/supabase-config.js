@@ -11,8 +11,27 @@
   const SUPABASE_ANON_KEY = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc5NjQzMjc2MCwiZXhwIjo0OTUyMTA2MzYwLCJyb2xlIjoiYW5vbiJ9._NjJqXPjczBTh5mAWydxPymBrV0oeMMg85F1ojXyG6o';
 
   const { createClient } = window.supabase;
+
+  // Interceptador global: garante que toda requisição REST envie Accept-Profile: gestaofrota
+  const fetchOriginal = window.fetch.bind(window);
+  window.fetch = function (input, init = {}) {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url && url.includes('/rest/v1/')) {
+      init.headers = new Headers(init.headers || {});
+      init.headers.set('Accept-Profile', 'gestaofrota');
+      init.headers.set('Content-Profile', 'gestaofrota');
+    }
+    return fetchOriginal(input, init);
+  };
+
   window.db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    db: { schema: 'gestaofrota' }
+    db: { schema: 'gestaofrota' },
+    global: {
+      headers: {
+        'Accept-Profile': 'gestaofrota',
+        'Content-Profile': 'gestaofrota'
+      }
+    }
   });
   console.log('✅ Supabase conectado com sucesso.');
 
