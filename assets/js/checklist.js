@@ -37,6 +37,10 @@
     window.location.replace('abastecimento.html');
     return;
   }
+  if (PERFIL.role === 'rh') {
+    window.location.replace('notas-fiscais.html');
+    return;
+  }
   document.getElementById('nome-motorista').textContent = PERFIL.nome;
 
   // ---- Função para encurtar URL ----

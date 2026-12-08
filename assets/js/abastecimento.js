@@ -22,7 +22,11 @@
     .eq('id', session.user.id)
     .single();
   if (!['admin', 'manutencao', 'frentista'].includes(perfil?.role)) {
-    window.location.replace(perfil?.role === 'porteiro' ? 'portaria.html' : 'index.html');
+    window.location.replace(
+      perfil?.role === 'porteiro' ? 'portaria.html'
+        : perfil?.role === 'rh' ? 'notas-fiscais.html'
+          : 'index.html'
+    );
     return;
   }
 

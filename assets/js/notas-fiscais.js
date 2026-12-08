@@ -15,12 +15,17 @@
   const { data: perfil } = await window.db
     .from('profiles').select('role').eq('id', session.user.id).single();
 
-  if (perfil?.role !== 'admin') {
+  if (!['admin', 'rh'].includes(perfil?.role)) {
     if (perfil?.role === 'porteiro') window.location.replace('portaria.html');
     else if (perfil?.role === 'frentista') window.location.replace('abastecimento.html');
     else if (perfil?.role === 'manutencao') window.location.replace('dashboard.html');
     else window.location.replace('index.html');
     return;
+  }
+
+  if (perfil.role === 'rh') {
+    document.querySelectorAll('.warehouse-nav .d-flex a').forEach(el => el.classList.add('d-none'));
+    document.querySelector('.warehouse-nav .navbar-brand')?.setAttribute('href', 'notas-fiscais.html');
   }
 
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({

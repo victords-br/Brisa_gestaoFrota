@@ -48,6 +48,8 @@ function iniciarLogin() {
       window.location.replace('portaria.html');
     } else if (role === 'frentista') {
       window.location.replace('abastecimento.html');
+    } else if (role === 'rh') {
+      window.location.replace('notas-fiscais.html');
     } else {
       window.location.replace('index.html');
     }

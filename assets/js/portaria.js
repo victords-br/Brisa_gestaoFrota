@@ -32,6 +32,7 @@
   if (!['admin', 'porteiro'].includes(PERFIL.role)) {
     if (PERFIL.role === 'manutencao') window.location.replace('dashboard.html');
     else if (PERFIL.role === 'frentista') window.location.replace('abastecimento.html');
+    else if (PERFIL.role === 'rh') window.location.replace('notas-fiscais.html');
     else window.location.replace('index.html');
     return;
   }

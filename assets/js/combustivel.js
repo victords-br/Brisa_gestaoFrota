@@ -25,6 +25,7 @@
   if (!['admin', 'manutencao'].includes(perfil?.role)) {
     if (perfil?.role === 'porteiro') window.location.replace('portaria.html');
     else if (perfil?.role === 'frentista') window.location.replace('abastecimento.html');
+    else if (perfil?.role === 'rh') window.location.replace('notas-fiscais.html');
     else window.location.replace('index.html');
     return;
   }
