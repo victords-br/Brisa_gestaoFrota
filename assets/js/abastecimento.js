@@ -224,18 +224,25 @@
       atualizarPreview();
       return;
     }
-    const { data, error } = await window.db
+    const dataRef = document.getElementById('abast-data').value;
+    let consulta = window.db
       .from('mapa_abastecimento')
       .select('km_fim')
-      .eq('veiculo_id', Number(veiculoId))
+      .eq('veiculo_id', Number(veiculoId));
+    if (dataRef) {
+      consulta = consulta.lte('data', dataRef);
+    }
+    const { data, error } = await consulta
       .order('data', { ascending: false })
       .order('id', { ascending: false })
       .limit(1)
       .maybeSingle();
     if (!error && data?.km_fim != null) {
       kmIniInput.value = data.km_fim;
-      atualizarPreview();
+    } else {
+      kmIniInput.value = '';
     }
+    atualizarPreview();
   }
 
   // ---------- KPIs do mês ----------
@@ -469,6 +476,7 @@
   });
 
   document.getElementById('abast-veiculo').addEventListener('change', carregarKmInicialDoVeiculo);
+  document.getElementById('abast-data').addEventListener('change', carregarKmInicialDoVeiculo);
 
   document.getElementById('btn-sair').addEventListener('click', async () => {
     await window.db.auth.signOut();
