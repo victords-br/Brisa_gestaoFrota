@@ -86,8 +86,12 @@
                 <section class="ops-section">
                     <header class="ops-section-header d-flex align-items-center gap-2 py-3">
                         <h5 class="fw-bold mb-0"><i class="bi bi-person-gear text-danger me-2"></i>Equipe de manutenção</h5>
+                        <button class="btn btn-sm btn-outline-secondary ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#form-equipe-collapse" aria-expanded="false" aria-controls="form-equipe-collapse" id="btn-toggle-equipe">
+                            <i class="bi bi-plus-lg me-1"></i>Cadastrar equipe
+                        </button>
                     </header>
                     <div class="ops-section-body">
+                      <div class="collapse" id="form-equipe-collapse">
                         <form id="form-mecanico" class="row g-3 align-items-end">
                             <div class="col-12 col-md-7">
                                 <label class="form-label" for="funcionario-mecanico-busca">Funcionário</label>
@@ -112,6 +116,7 @@
                                 <span class="form-feedback" id="msg-vinculo" aria-live="polite"></span>
                             </div>
                         </form>
+                      </div>
                     </div>
                 </section>
             </div>
