@@ -70,6 +70,7 @@
       <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header"><h2 class="modal-title h5" id="modal-rel-entradas-titulo">Entradas por data e usuário</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
         <div class="modal-body">
+          <p class="text-muted small">Mostra tudo o que entrou no estoque no período escolhido — peça, quantidade, custo e quem lançou. Use para auditar compras e conferir o que foi estocado.</p>
           <div class="row g-2 mb-3">
             <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-inicio">De</label><input class="form-control" id="rel-entradas-inicio" type="date"></div>
             <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-fim">Até</label><input class="form-control" id="rel-entradas-fim" type="date"></div>
@@ -84,6 +85,7 @@
       <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header"><h2 class="modal-title h5" id="modal-rel-paradas-titulo">Peças paradas (giro)</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
         <div class="modal-body">
+          <p class="text-muted small">Lista as peças que estão em estoque mas não têm saída há muito tempo. Quanto mais dias parado e maior o valor, mais capital está “encalhado”. Ajuste o nº de dias para definir o nível de alerta.</p>
           <div class="row g-2 mb-3">
             <div class="col-12 col-md-3"><label class="form-label" for="rel-paradas-dias">Sem saída há (dias)</label><input class="form-control" id="rel-paradas-dias" type="number" min="1" value="90"></div>
             <div class="col-12 col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="button" id="btn-rel-paradas"><i class="bi bi-search me-1"></i>Filtrar</button></div>
@@ -97,6 +99,7 @@
       <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header"><h2 class="modal-title h5" id="modal-rel-abc-titulo">Curva ABC por valor em estoque</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
         <div class="modal-body">
+          <p class="text-muted small">Classifica as peças pelo valor que representam no estoque: <strong>A</strong> = as que somam 80% do valor (mais críticas), <strong>B</strong> = as próximas 15% e <strong>C</strong> = as de menor impacto. Foque a gestão nas classes A e B.</p>
           <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Classe</th><th>Peça</th><th class="text-end">Saldo</th><th class="text-end">Valor</th><th class="text-end">% do total</th><th class="text-end">% acumulado</th></tr></thead><tbody id="tabela-rel-abc"><tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr></tbody></table></div>
         </div>
       </div></div>
@@ -106,6 +109,7 @@
       <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header"><h2 class="modal-title h5" id="modal-rel-consumo-titulo">Consumo por setor e tendência mensal</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
         <div class="modal-body">
+          <p class="text-muted small">Mostra quanto cada setor consumiu (saídas de peças) no período e como o custo evoluiu mês a mês. Ajuda a identificar os setores que mais gastam e a tendência de gastos ao longo do tempo.</p>
           <div class="row g-2 mb-3">
             <div class="col-6 col-md-3"><label class="form-label" for="rel-consumo-inicio">De</label><input class="form-control" id="rel-consumo-inicio" type="date"></div>
             <div class="col-6 col-md-3"><label class="form-label" for="rel-consumo-fim">Até</label><input class="form-control" id="rel-consumo-fim" type="date"></div>
