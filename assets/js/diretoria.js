@@ -1,0 +1,200 @@
+// ============================================
+// PAINEL DA DIRETORIA (somente leitura)
+// ============================================
+(async function () {
+  let tentativas = 0;
+  while (!window.db && tentativas < 50) {
+    await new Promise(r => setTimeout(r, 100));
+    tentativas++;
+  }
+  if (!window.db) return;
+
+  const { data: { session } } = await window.db.auth.getSession();
+  if (!session) { window.location.replace('login.html'); return; }
+
+  const { data: perfil } = await window.db
+    .from('profiles').select('role').eq('id', session.user.id).single();
+  if (!['admin', 'diretoria'].includes(perfil?.role)) {
+    if (perfil?.role === 'porteiro') window.location.replace('portaria.html');
+    else if (perfil?.role === 'frentista') window.location.replace('abastecimento.html');
+    else if (perfil?.role === 'rh') window.location.replace('notas-fiscais.html');
+    else if (perfil?.role === 'manutencao') window.location.replace('dashboard.html');
+    else window.location.replace('index.html');
+    return;
+  }
+
+  const moeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const litros = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const PALETA = ['#075da7', '#f97316', '#10b981', '#ef4444', '#8b5cf6', '#eab308', '#0ea5e9', '#64748b'];
+
+  const charts = {};
+  function desenhar(id, config, pequeno) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (charts[id]) charts[id].destroy();
+    if (pequeno) el.closest('.dir-chart')?.classList.add('is-sm');
+    charts[id] = new Chart(el, config);
+  }
+
+  async function carregar() {
+    const [resumo, osStatus, osMes, osVeic, custoSetor, combMes] = await Promise.all([
+      window.db.rpc('painel_resumo'),
+      window.db.rpc('painel_os_status'),
+      window.db.rpc('painel_os_mes'),
+      window.db.rpc('painel_os_veiculo'),
+      window.db.rpc('painel_custo_setor'),
+      window.db.rpc('painel_combustivel_mes')
+    ]);
+
+    const k = resumo.data || {};
+    document.getElementById('kpi-os').textContent = k.total_os ?? 0;
+    document.getElementById('kpi-os-pend').textContent = k.os_pendentes ?? 0;
+    document.getElementById('kpi-os-conc').textContent = k.os_concluidas ?? 0;
+    document.getElementById('kpi-veic').textContent = k.total_veiculos ?? 0;
+    document.getElementById('kpi-check').textContent = k.checklists ?? 0;
+    document.getElementById('kpi-estoque').textContent = moeda(k.valor_estoque);
+    document.getElementById('kpi-minimo').textContent = k.pecas_abaixo_minimo ?? 0;
+    document.getElementById('kpi-comb').textContent = moeda(k.custo_combustivel);
+
+    const st = osStatus.data || [];
+    desenhar('ch-os-status', {
+      type: 'doughnut',
+      data: { labels: st.map(r => r.rotulo), datasets: [{ data: st.map(r => r.total), backgroundColor: PALETA, borderWidth: 0 }] },
+      options: { plugins: { legend: { position: 'bottom' } }, maintainAspectRatio: false }
+    }, true);
+
+    const mes = (osMes.data || []).slice().reverse();
+    desenhar('ch-os-mes', {
+      type: 'line',
+      data: { labels: mes.map(r => r.rotulo), datasets: [{ label: 'OS', data: mes.map(r => r.total), borderColor: '#075da7', backgroundColor: 'rgba(7,93,167,.15)', fill: true, tension: .35 }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } }, maintainAspectRatio: false }
+    });
+
+    const veic = osVeic.data || [];
+    desenhar('ch-os-veiculo', {
+      type: 'bar',
+      data: { labels: veic.map(r => r.rotulo), datasets: [{ label: 'OS', data: veic.map(r => r.total), backgroundColor: '#f97316', borderRadius: 6 }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } }, maintainAspectRatio: false }
+    });
+
+    const set = custoSetor.data || [];
+    desenhar('ch-custo-setor', {
+      type: 'bar',
+      data: { labels: set.map(r => r.rotulo), datasets: [{ label: 'R$', data: set.map(r => r.total), backgroundColor: '#10b981', borderRadius: 6 }] },
+      options: { plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => moeda(c.raw) } } }, scales: { y: { beginAtZero: true } }, maintainAspectRatio: false }
+    });
+
+    const cmb = (combMes.data || []).slice().reverse();
+    desenhar('ch-combustivel', {
+      data: {
+        labels: cmb.map(r => r.rotulo),
+        datasets: [
+          { type: 'bar', label: 'Litros', data: cmb.map(r => r.litros), backgroundColor: 'rgba(7,93,167,.65)', borderRadius: 6, yAxisID: 'y' },
+          { type: 'line', label: 'Custo (R$)', data: cmb.map(r => r.custo), borderColor: '#ef4444', tension: .35, yAxisID: 'y1' }
+        ]
+      },
+      options: { scales: { y: { beginAtZero: true, position: 'left' }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } } }, maintainAspectRatio: false }
+    });
+
+    desenhar('ch-custo-total', {
+      type: 'doughnut',
+      data: {
+        labels: ['Manutenção', 'Combustível'],
+        datasets: [{ data: [Number(k.custo_manutencao || 0), Number(k.custo_combustivel || 0)], backgroundColor: ['#8b5cf6', '#eab308'], borderWidth: 0 }]
+      },
+      options: { plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => moeda(c.raw) } } }, maintainAspectRatio: false }
+    }, true);
+  }
+
+  // ---------- Relatórios replicados ----------
+  const dataBR = (v) => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
+
+  async function carregarRelEntradas() {
+    const tbody = document.getElementById('tabela-rel-entradas');
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const inicio = document.getElementById('rel-entradas-inicio').value || null;
+    const fim = document.getElementById('rel-entradas-fim').value || null;
+    const { data, error } = await window.db.rpc('relatorio_entradas', { p_inicio: inicio, p_fim: fim });
+    if (error) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${error.message}</td></tr>`; return; }
+    tbody.innerHTML = data?.length ? data.map(r => `<tr>
+        <td class="text-nowrap">${dataBR(r.data)}</td>
+        <td>${r.peca}</td>
+        <td class="text-end">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
+        <td class="text-end">${moeda(r.custo_unitario)}</td>
+        <td class="text-end fw-bold">${moeda(r.custo_total)}</td>
+        <td>${r.usuario}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma entrada no período.</td></tr>';
+  }
+
+  async function carregarRelParadas() {
+    const tbody = document.getElementById('tabela-rel-paradas');
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const dias = Number(document.getElementById('rel-paradas-dias').value) || 90;
+    const { data, error } = await window.db.rpc('relatorio_pecas_paradas', { p_dias: dias });
+    if (error) { tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${error.message}</td></tr>`; return; }
+    tbody.innerHTML = data?.length ? data.map(r => `<tr>
+        <td>${r.peca}</td>
+        <td class="text-end">${Number(r.saldo).toLocaleString('pt-BR')}</td>
+        <td class="text-end">${r.ultima_saida ? dataBR(r.ultima_saida) : 'Nunca'}</td>
+        <td class="text-end">${Number(r.dias_parado).toLocaleString('pt-BR')}</td>
+        <td class="text-end fw-bold">${moeda(r.valor_parado)}</td>
+      </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma peça parada no critério.</td></tr>';
+  }
+
+  async function carregarRelABC() {
+    const tbody = document.getElementById('tabela-rel-abc');
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const { data, error } = await window.db.rpc('relatorio_curva_abc');
+    if (error) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${error.message}</td></tr>`; return; }
+    const itens = (data || []).map(p => ({ nome: `${p.codigo} · ${p.nome}`, saldo: Number(p.saldo), valor: Number(p.valor) }))
+      .sort((a, b) => b.valor - a.valor);
+    const total = itens.reduce((s, i) => s + i.valor, 0);
+    let acumulado = 0;
+    tbody.innerHTML = itens.length ? itens.map(i => {
+      const pct = total ? (i.valor / total) * 100 : 0;
+      acumulado += pct;
+      const classe = acumulado <= 80 ? 'A' : acumulado <= 95 ? 'B' : 'C';
+      const badge = classe === 'A' ? 'bg-danger' : classe === 'B' ? 'bg-warning text-dark' : 'bg-secondary';
+      return `<tr>
+          <td><span class="badge ${badge}">${classe}</span></td>
+          <td>${i.nome}</td>
+          <td class="text-end">${i.saldo.toLocaleString('pt-BR')}</td>
+          <td class="text-end fw-bold">${moeda(i.valor)}</td>
+          <td class="text-end">${pct.toFixed(1)}%</td>
+          <td class="text-end">${acumulado.toFixed(1)}%</td>
+        </tr>`;
+    }).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma peça com valor em estoque.</td></tr>';
+  }
+
+  async function carregarRelConsumo() {
+    const tbodySetor = document.getElementById('tabela-rel-consumo-setor');
+    const tbodyMes = document.getElementById('tabela-rel-consumo-mensal');
+    tbodySetor.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">Carregando...</td></tr>';
+    tbodyMes.innerHTML = '<tr><td colspan="2" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const inicio = document.getElementById('rel-consumo-inicio').value || null;
+    const fim = document.getElementById('rel-consumo-fim').value || null;
+    const [{ data: setores, error: e1 }, { data: meses, error: e2 }] = await Promise.all([
+      window.db.rpc('relatorio_consumo_setor', { p_inicio: inicio, p_fim: fim }),
+      window.db.rpc('relatorio_custo_mensal', { p_meses: 12 })
+    ]);
+    if (e1) tbodySetor.innerHTML = `<tr><td colspan="3" class="text-center text-danger py-4">${e1.message}</td></tr>`;
+    else tbodySetor.innerHTML = setores?.length ? setores.map(s => `<tr><td class="fw-bold">${s.setor}</td><td class="text-end">${Number(s.saidas).toLocaleString('pt-BR')}</td><td class="text-end fw-bold">${moeda(s.total)}</td></tr>`).join('') : '<tr><td colspan="3" class="text-center text-muted py-4">Sem saídas no período.</td></tr>';
+    if (e2) tbodyMes.innerHTML = `<tr><td colspan="2" class="text-center text-danger py-4">${e2.message}</td></tr>`;
+    else tbodyMes.innerHTML = meses?.length ? meses.map(m => `<tr><td>${m.mes}</td><td class="text-end fw-bold">${moeda(m.total)}</td></tr>`).join('') : '<tr><td colspan="2" class="text-center text-muted py-4">Sem dados.</td></tr>';
+  }
+
+  document.getElementById('btn-rel-entradas')?.addEventListener('click', carregarRelEntradas);
+  document.getElementById('btn-rel-paradas')?.addEventListener('click', carregarRelParadas);
+  document.getElementById('btn-rel-consumo')?.addEventListener('click', carregarRelConsumo);
+  document.getElementById('modal-rel-entradas')?.addEventListener('shown.bs.modal', carregarRelEntradas);
+  document.getElementById('modal-rel-paradas')?.addEventListener('shown.bs.modal', carregarRelParadas);
+  document.getElementById('modal-rel-abc')?.addEventListener('shown.bs.modal', carregarRelABC);
+  document.getElementById('modal-rel-consumo')?.addEventListener('shown.bs.modal', carregarRelConsumo);
+
+  document.getElementById('btn-sair').addEventListener('click', async () => {
+    await window.db.auth.signOut();
+    window.location.replace('login.html');
+  });
+
+  await carregar();
+})();

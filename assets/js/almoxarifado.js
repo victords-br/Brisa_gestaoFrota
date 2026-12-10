@@ -79,10 +79,12 @@
       </tr>`;
     }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma peça cadastrada.</td></tr>';
 
-    const select = document.getElementById('entrada-peca');
-    select.innerHTML = '<option value="">Selecione uma peça...</option>' + pecasCache.map(peca =>
-      `<option value="${escapeHTML(peca.id)}">${escapeHTML(peca.codigo)} · ${escapeHTML(peca.nome)} (${Number(peca.saldo_estoque).toLocaleString('pt-BR')} ${escapeHTML(peca.unidade)})</option>`
-    ).join('');
+    document.querySelectorAll('#form-entrada .entrada-peca').forEach(sel => {
+      const atual = sel.value;
+      sel.innerHTML = opcoesEntradaItens();
+      if (atual) sel.value = atual;
+    });
+    if (!document.querySelector('#form-entrada .entrada-line')) adicionarLinhaEntrada();
     atualizarLinhasSaida();
     aplicarFiltro();
   }
@@ -386,11 +388,50 @@
     document.getElementById('entrada-nf-nome').textContent = nome;
   });
 
+  function opcoesEntradaItens() {
+    return '<option value="">Selecione a peça...</option>' + pecasCache.map(peca =>
+      `<option value="${escapeHTML(peca.id)}">${escapeHTML(peca.codigo)} · ${escapeHTML(peca.nome)} (${Number(peca.saldo_estoque).toLocaleString('pt-BR')} ${escapeHTML(peca.unidade)})</option>`
+    ).join('');
+  }
+
+  function adicionarLinhaEntrada() {
+    const container = document.querySelector('#form-entrada .entrada-lines');
+    const linha = document.createElement('div');
+    linha.className = 'row g-2 align-items-center entrada-line';
+    linha.innerHTML = `<div class="col-md-6"><select class="form-select entrada-peca" required>${opcoesEntradaItens()}</select></div>
+      <div class="col-md-3"><input class="form-control entrada-quantidade" type="number" min="0.001" step="0.001" placeholder="Qtd." required></div>
+      <div class="col-md-2"><input class="form-control entrada-custo" type="number" min="0" step="0.0001" placeholder="Custo un." required></div>
+      <div class="col-md-1 text-end"><button type="button" class="btn btn-outline-danger btn-sm remove-entrada" aria-label="Remover peça"><i class="bi bi-x-lg"></i></button></div>`;
+    linha.querySelector('.remove-entrada').addEventListener('click', () => linha.remove());
+    container.appendChild(linha);
+  }
+
+  document.getElementById('btn-add-entrada-item')?.addEventListener('click', adicionarLinhaEntrada);
+  adicionarLinhaEntrada();
+
   document.getElementById('form-entrada').addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = document.getElementById('btn-registrar-entrada');
     button.disabled = true;
     mensagem('msg-entrada', '', '');
+
+    const itens = [];
+    for (const linha of event.target.querySelectorAll('.entrada-line')) {
+      const pecaId = Number(linha.querySelector('.entrada-peca').value);
+      const quantidade = Number(linha.querySelector('.entrada-quantidade').value);
+      const custo = Number(linha.querySelector('.entrada-custo').value);
+      if (!pecaId || !Number.isFinite(quantidade) || quantidade <= 0 || !Number.isFinite(custo) || custo < 0) {
+        mensagem('msg-entrada', 'Preencha peça, quantidade e custo de cada item.', 'error');
+        button.disabled = false;
+        return;
+      }
+      itens.push({ peca_id: pecaId, quantidade, custo_unitario: custo });
+    }
+    if (!itens.length) {
+      mensagem('msg-entrada', 'Adicione ao menos uma peça à nota.', 'error');
+      button.disabled = false;
+      return;
+    }
 
     const arquivo = document.getElementById('entrada-nf').files?.[0];
     if (!arquivo) {
@@ -410,55 +451,50 @@
       return;
     }
 
-    const pecaId = Number(document.getElementById('entrada-peca').value);
-    const quantidade = Number(document.getElementById('entrada-quantidade').value);
-    const custo = Number(document.getElementById('entrada-custo').value);
+    const fornecedor = document.getElementById('entrada-fornecedor').value.trim();
+    const numeroNf = document.getElementById('entrada-numero-nf').value.trim();
+    const dataNota = document.getElementById('entrada-data').value || null;
     const observacao = document.getElementById('entrada-observacao').value.trim();
 
-    // 1) Registra a entrada e pega o id da movimentacao
-    const { data: movId, error } = await window.db.rpc('registrar_entrada_estoque', {
-      p_peca_id: pecaId,
-      p_quantidade: quantidade,
-      p_custo_unitario: custo,
-      p_observacao: observacao
+    // 1) Cria a nota + itens + movimentacoes
+    const { data: notaId, error } = await window.db.rpc('registrar_entrada_estoque_lote', {
+      p_fornecedor: fornecedor || null,
+      p_numero_nf: numeroNf || null,
+      p_data_nota: dataNota,
+      p_observacao: observacao || null,
+      p_itens: itens
     });
-
     if (error) {
       mensagem('msg-entrada', error.message, 'error');
       button.disabled = false;
       return;
     }
 
-    // 2) Faz upload da NF no storage
-    const caminho = `pecas/${movId}/${Date.now()}-${arquivo.name}`;
+    // 2) Upload único do PDF
+    const caminho = `notas/${notaId}/${Date.now()}-${arquivo.name}`;
     const { error: erroUpload } = await window.db.storage
       .from('notas-fiscais')
       .upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
-
     if (erroUpload) {
       mensagem('msg-entrada', 'Entrada registrada, mas falha ao enviar NF: ' + erroUpload.message, 'error');
       button.disabled = false;
       return;
     }
 
-    // 3) Registra o anexo na tabela
-    const { error: erroAnexo } = await window.db
-      .from('anexos_notas_fiscais')
-      .insert({
-        tipo: 'peca',
-        referencia_id: movId,
-        arquivo_nome: arquivo.name,
-        storage_path: caminho,
-        fornecedor: observacao,
-        valor_total: quantidade * custo
-      });
-
-    if (erroAnexo) {
-      mensagem('msg-entrada', 'Entrada e NF enviadas, mas falha ao registrar anexo: ' + erroAnexo.message, 'error');
+    // 3) Vincula o arquivo à nota
+    const { error: erroArquivo } = await window.db.rpc('definir_arquivo_nota', {
+      p_nota_id: notaId,
+      p_storage_path: caminho,
+      p_arquivo_nome: arquivo.name
+    });
+    if (erroArquivo) {
+      mensagem('msg-entrada', 'Entrada e NF enviadas, mas falha ao vincular arquivo: ' + erroArquivo.message, 'error');
     } else {
       event.target.reset();
       document.getElementById('entrada-nf-nome').textContent = '';
-      mensagem('msg-entrada', 'Entrada registrada e nota fiscal enviada.', 'success');
+      document.querySelector('#form-entrada .entrada-lines').innerHTML = '';
+      adicionarLinhaEntrada();
+      mensagem('msg-entrada', 'Nota registrada com os itens e arquivo enviados.', 'success');
       await Promise.all([carregarPecas(), carregarMovimentacoes(), carregarCustosPorVeiculo(), carregarCustosPorSetor()]);
     }
     button.disabled = false;
@@ -528,6 +564,91 @@
     }
     button.disabled = false;
   });
+
+  // ---------- Relatórios ----------
+  const dataBR = (v) => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
+
+  async function carregarRelEntradas() {
+    const tbody = document.getElementById('tabela-rel-entradas');
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const inicio = document.getElementById('rel-entradas-inicio').value || null;
+    const fim = document.getElementById('rel-entradas-fim').value || null;
+    const { data, error } = await window.db.rpc('relatorio_entradas', { p_inicio: inicio, p_fim: fim });
+    if (error) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${escapeHTML(error.message)}</td></tr>`; return; }
+    tbody.innerHTML = data?.length ? data.map(r => `<tr>
+        <td class="text-nowrap">${escapeHTML(dataBR(r.data))}</td>
+        <td>${escapeHTML(r.peca)}</td>
+        <td class="text-end">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
+        <td class="text-end">${moeda(r.custo_unitario)}</td>
+        <td class="text-end fw-bold">${moeda(r.custo_total)}</td>
+        <td>${escapeHTML(r.usuario)}</td>
+      </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma entrada no período.</td></tr>';
+  }
+
+  async function carregarRelParadas() {
+    const tbody = document.getElementById('tabela-rel-paradas');
+    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const dias = Number(document.getElementById('rel-paradas-dias').value) || 90;
+    const { data, error } = await window.db.rpc('relatorio_pecas_paradas', { p_dias: dias });
+    if (error) { tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${escapeHTML(error.message)}</td></tr>`; return; }
+    tbody.innerHTML = data?.length ? data.map(r => `<tr>
+        <td>${escapeHTML(r.peca)}</td>
+        <td class="text-end">${Number(r.saldo).toLocaleString('pt-BR')}</td>
+        <td class="text-end">${r.ultima_saida ? escapeHTML(dataBR(r.ultima_saida)) : 'Nunca'}</td>
+        <td class="text-end">${r.dias_parado >= 99999 ? '—' : Number(r.dias_parado).toLocaleString('pt-BR')}</td>
+        <td class="text-end fw-bold">${moeda(r.valor_parado)}</td>
+      </tr>`).join('') : '<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma peça parada no critério.</td></tr>';
+  }
+
+  async function carregarRelABC() {
+    const tbody = document.getElementById('tabela-rel-abc');
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const { data, error } = await window.db.from('pecas').select('codigo, nome, saldo_estoque, custo_medio').eq('ativo', true);
+    if (error) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${escapeHTML(error.message)}</td></tr>`; return; }
+    const itens = (data || []).map(p => ({ nome: `${p.codigo} · ${p.nome}`, saldo: Number(p.saldo_estoque), valor: Number(p.saldo_estoque) * Number(p.custo_medio) }))
+      .filter(i => i.valor > 0).sort((a, b) => b.valor - a.valor);
+    const total = itens.reduce((s, i) => s + i.valor, 0);
+    let acumulado = 0;
+    tbody.innerHTML = itens.length ? itens.map(i => {
+      const pct = total ? (i.valor / total) * 100 : 0;
+      acumulado += pct;
+      const classe = acumulado <= 80 ? 'A' : acumulado <= 95 ? 'B' : 'C';
+      const badge = classe === 'A' ? 'stock-low' : classe === 'B' ? 'stock-ok' : 'bg-secondary';
+      return `<tr>
+          <td><span class="badge ${badge}">${classe}</span></td>
+          <td>${escapeHTML(i.nome)}</td>
+          <td class="text-end">${i.saldo.toLocaleString('pt-BR')}</td>
+          <td class="text-end fw-bold">${moeda(i.valor)}</td>
+          <td class="text-end">${pct.toFixed(1)}%</td>
+          <td class="text-end">${acumulado.toFixed(1)}%</td>
+        </tr>`;
+    }).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma peça com valor em estoque.</td></tr>';
+  }
+
+  async function carregarRelConsumo() {
+    const tbodySetor = document.getElementById('tabela-rel-consumo-setor');
+    const tbodyMes = document.getElementById('tabela-rel-consumo-mensal');
+    tbodySetor.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">Carregando...</td></tr>';
+    tbodyMes.innerHTML = '<tr><td colspan="2" class="text-center text-muted py-4">Carregando...</td></tr>';
+    const inicio = document.getElementById('rel-consumo-inicio').value || null;
+    const fim = document.getElementById('rel-consumo-fim').value || null;
+    const [{ data: setores, error: e1 }, { data: meses, error: e2 }] = await Promise.all([
+      window.db.rpc('relatorio_consumo_setor', { p_inicio: inicio, p_fim: fim }),
+      window.db.rpc('relatorio_custo_mensal', { p_meses: 12 })
+    ]);
+    if (e1) tbodySetor.innerHTML = `<tr><td colspan="3" class="text-center text-danger py-4">${escapeHTML(e1.message)}</td></tr>`;
+    else tbodySetor.innerHTML = setores?.length ? setores.map(s => `<tr><td class="fw-bold">${escapeHTML(s.setor)}</td><td class="text-end">${Number(s.saidas).toLocaleString('pt-BR')}</td><td class="text-end fw-bold">${moeda(s.total)}</td></tr>`).join('') : '<tr><td colspan="3" class="text-center text-muted py-4">Sem saídas no período.</td></tr>';
+    if (e2) tbodyMes.innerHTML = `<tr><td colspan="2" class="text-center text-danger py-4">${escapeHTML(e2.message)}</td></tr>`;
+    else tbodyMes.innerHTML = meses?.length ? meses.map(m => `<tr><td>${escapeHTML(m.mes)}</td><td class="text-end fw-bold">${moeda(m.total)}</td></tr>`).join('') : '<tr><td colspan="2" class="text-center text-muted py-4">Sem dados.</td></tr>';
+  }
+
+  document.getElementById('btn-rel-entradas')?.addEventListener('click', carregarRelEntradas);
+  document.getElementById('btn-rel-paradas')?.addEventListener('click', carregarRelParadas);
+  document.getElementById('btn-rel-consumo')?.addEventListener('click', carregarRelConsumo);
+  document.getElementById('modal-rel-entradas')?.addEventListener('shown.bs.modal', carregarRelEntradas);
+  document.getElementById('modal-rel-paradas')?.addEventListener('shown.bs.modal', carregarRelParadas);
+  document.getElementById('modal-rel-abc')?.addEventListener('shown.bs.modal', carregarRelABC);
+  document.getElementById('modal-rel-consumo')?.addEventListener('shown.bs.modal', carregarRelConsumo);
 
   document.getElementById('filtro-pecas').addEventListener('input', aplicarFiltro);
   document.getElementById('btn-sair').addEventListener('click', async () => {

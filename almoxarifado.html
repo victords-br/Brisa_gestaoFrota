@@ -61,10 +61,16 @@
         <article class="warehouse-panel h-100">
           <div class="panel-heading"><div><span class="panel-icon panel-icon-amber"><i class="bi bi-box-arrow-in-down"></i></span><h2>Registrar entrada</h2></div></div>
           <form id="form-entrada" class="row g-3">
-            <div class="col-sm-7"><label class="form-label" for="entrada-peca">Peça</label><select class="form-select" id="entrada-peca" required><option value="">Carregando peças...</option></select></div>
-            <div class="col-sm-5"><label class="form-label" for="entrada-quantidade">Quantidade</label><input class="form-control" id="entrada-quantidade" type="number" min="0.001" step="0.001" required></div>
-            <div class="col-sm-5"><label class="form-label" for="entrada-custo">Custo unitário (R$)</label><input class="form-control" id="entrada-custo" type="number" min="0" step="0.0001" required></div>
-            <div class="col-sm-7"><label class="form-label" for="entrada-observacao">Documento / observação</label><input class="form-control" id="entrada-observacao" maxlength="240" placeholder="Nota fiscal, fornecedor..." required></div>
+            <div class="col-sm-6"><label class="form-label" for="entrada-fornecedor">Fornecedor</label><input class="form-control" id="entrada-fornecedor" maxlength="120" placeholder="Nome do fornecedor"></div>
+            <div class="col-sm-3"><label class="form-label" for="entrada-numero-nf">Nº da nota</label><input class="form-control" id="entrada-numero-nf" maxlength="60" placeholder="Ex.: 145045"></div>
+            <div class="col-sm-3"><label class="form-label" for="entrada-data">Data da nota</label><input class="form-control" id="entrada-data" type="date"></div>
+            <div class="col-12">
+              <label class="form-label d-flex align-items-center justify-content-between">Itens da nota
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-add-entrada-item"><i class="bi bi-plus-lg me-1"></i>Adicionar peça</button>
+              </label>
+              <div class="entrada-lines"></div>
+            </div>
+            <div class="col-12"><label class="form-label" for="entrada-observacao">Observação</label><input class="form-control" id="entrada-observacao" maxlength="240" placeholder="Opcional"></div>
             <div class="col-12">
               <label class="form-label" for="entrada-nf">Nota fiscal (PDF, JPG ou PNG — máx. 10MB) *</label>
               <input class="form-control" id="entrada-nf" type="file" accept="application/pdf,image/jpeg,image/png" required>
@@ -155,6 +161,42 @@
           <span class="shortcut-icon"><i class="bi bi-arrow-left-right"></i></span>
         </button>
       </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-rel-entradas">
+          <span class="shortcut-text">
+            <span class="shortcut-label">Entradas por data e usuário</span>
+            <span class="shortcut-hint">O que entrou no estoque, por período</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-calendar-plus"></i></span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-rel-paradas">
+          <span class="shortcut-text">
+            <span class="shortcut-label">Peças paradas (giro)</span>
+            <span class="shortcut-hint">Capital encalhado sem saída</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-hourglass-bottom"></i></span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-rel-abc">
+          <span class="shortcut-text">
+            <span class="shortcut-label">Curva ABC por valor</span>
+            <span class="shortcut-hint">Peças que concentram o valor</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-bar-chart-line"></i></span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6 col-xl-3">
+        <button type="button" class="warehouse-shortcut" data-bs-toggle="modal" data-bs-target="#modal-rel-consumo">
+          <span class="shortcut-text">
+            <span class="shortcut-label">Consumo e tendência mensal</span>
+            <span class="shortcut-hint">Gasto por setor e evolução mensal</span>
+          </span>
+          <span class="shortcut-icon"><i class="bi bi-graph-up-arrow"></i></span>
+        </button>
+      </div>
     </section>
 
     <section class="row g-3 warehouse-reports">
@@ -231,8 +273,81 @@
     </div>
   </div>
 
+  <div class="modal fade" id="modal-rel-entradas" tabindex="-1" aria-labelledby="modal-rel-entradas-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-rel-entradas-titulo">Entradas por data e usuário</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-inicio">De</label><input class="form-control" id="rel-entradas-inicio" type="date"></div>
+            <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-fim">Até</label><input class="form-control" id="rel-entradas-fim" type="date"></div>
+            <div class="col-12 col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="button" id="btn-rel-entradas"><i class="bi bi-search me-1"></i>Filtrar</button></div>
+          </div>
+          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Data</th><th>Peça</th><th class="text-end">Qtd.</th><th class="text-end">Custo un.</th><th class="text-end">Total</th><th>Usuário</th></tr></thead><tbody id="tabela-rel-entradas"><tr><td colspan="6" class="text-center text-muted py-4">Carregando entradas...</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-rel-paradas" tabindex="-1" aria-labelledby="modal-rel-paradas-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-rel-paradas-titulo">Peças paradas (giro)</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-12 col-md-3"><label class="form-label" for="rel-paradas-dias">Sem saída há (dias)</label><input class="form-control" id="rel-paradas-dias" type="number" min="1" value="90"></div>
+            <div class="col-12 col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="button" id="btn-rel-paradas"><i class="bi bi-search me-1"></i>Filtrar</button></div>
+          </div>
+          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Peça</th><th class="text-end">Saldo</th><th class="text-end">Última saída</th><th class="text-end">Dias parado</th><th class="text-end">Valor parado</th></tr></thead><tbody id="tabela-rel-paradas"><tr><td colspan="5" class="text-center text-muted py-4">Carregando...</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-rel-abc" tabindex="-1" aria-labelledby="modal-rel-abc-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-rel-abc-titulo">Curva ABC por valor em estoque</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Classe</th><th>Peça</th><th class="text-end">Saldo</th><th class="text-end">Valor</th><th class="text-end">% do total</th><th class="text-end">% acumulado</th></tr></thead><tbody id="tabela-rel-abc"><tr><td colspan="6" class="text-center text-muted py-4">Carregando curva ABC...</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-rel-consumo" tabindex="-1" aria-labelledby="modal-rel-consumo-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="modal-rel-consumo-titulo">Consumo por setor e tendência mensal</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-3"><label class="form-label" for="rel-consumo-inicio">De</label><input class="form-control" id="rel-consumo-inicio" type="date"></div>
+            <div class="col-6 col-md-3"><label class="form-label" for="rel-consumo-fim">Até</label><input class="form-control" id="rel-consumo-fim" type="date"></div>
+            <div class="col-12 col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="button" id="btn-rel-consumo"><i class="bi bi-search me-1"></i>Filtrar</button></div>
+          </div>
+          <h6 class="fw-bold">Consumo por setor</h6>
+          <div class="table-responsive mb-4"><table class="table warehouse-table align-middle"><thead><tr><th>Setor</th><th class="text-end">Saídas</th><th class="text-end">Total</th></tr></thead><tbody id="tabela-rel-consumo-setor"><tr><td colspan="3" class="text-center text-muted py-4">Carregando...</td></tr></tbody></table></div>
+          <h6 class="fw-bold">Tendência de custo mensal</h6>
+          <div class="table-responsive"><table class="table warehouse-table align-middle"><thead><tr><th>Mês</th><th class="text-end">Total gasto</th></tr></thead><tbody id="tabela-rel-consumo-mensal"><tr><td colspan="2" class="text-center text-muted py-4">Carregando...</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="assets/bootstrap/js/bootstrap.min.js"></script>
-  <script src="assets/js/supabase-config.js?v=20261207-2"></script>
-  <script src="assets/js/almoxarifado.js?v=20261209-1"></script>
+  <script src="assets/js/supabase-config.js?v=20261211-1"></script>
+  <script src="assets/js/almoxarifado.js?v=20261211-1"></script>
 </body>
 </html>
