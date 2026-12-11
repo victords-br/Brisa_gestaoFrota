@@ -111,19 +111,24 @@
 
   async function carregarRelEntradas() {
     const tbody = document.getElementById('tabela-rel-entradas');
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Carregando...</td></tr>';
     const inicio = document.getElementById('rel-entradas-inicio').value || null;
     const fim = document.getElementById('rel-entradas-fim').value || null;
     const { data, error } = await window.db.rpc('relatorio_entradas', { p_inicio: inicio, p_fim: fim });
-    if (error) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${error.message}</td></tr>`; return; }
-    tbody.innerHTML = data?.length ? data.map(r => `<tr>
+    if (error) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${error.message}</td></tr>`; return; }
+    tbody.innerHTML = data?.length ? data.map(r => {
+      const devolucao = (r.tipo || '').toLowerCase().startsWith('devolu');
+      const badge = devolucao ? 'bg-warning text-dark' : 'bg-success';
+      return `<tr>
         <td class="text-nowrap">${dataBR(r.data)}</td>
+        <td><span class="badge ${badge}">${r.tipo}</span></td>
         <td>${r.peca}</td>
         <td class="text-end">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
         <td class="text-end">${moeda(r.custo_unitario)}</td>
         <td class="text-end fw-bold">${moeda(r.custo_total)}</td>
         <td>${r.usuario}</td>
-      </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma entrada no período.</td></tr>';
+      </tr>`;
+    }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma entrada no período.</td></tr>';
   }
 
   async function carregarRelParadas() {

@@ -70,14 +70,14 @@
       <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
         <div class="modal-header"><h2 class="modal-title h5" id="modal-rel-entradas-titulo">Entradas por data e usuário</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button></div>
         <div class="modal-body">
-          <p class="text-muted small">Mostra tudo o que entrou no estoque no período escolhido — peça, quantidade, custo e quem lançou. Use para auditar compras e conferir o que foi estocado.</p>
+          <p class="text-muted small">Mostra tudo o que entrou no estoque no período escolhido — peça, quantidade, custo e quem lançou. A coluna <strong>Tipo</strong> separa o que é compra (<em>Entrada</em>) do que é peça devolvida (<em>Devolução</em>). Use para auditar compras e conferir o que foi estocado.</p>
           <p class="text-muted small">Mostra tudo o que entrou no estoque no período escolhido — peça, quantidade, custo e quem lançou. Use para auditar compras e conferir o que foi estocado.</p>
           <div class="row g-2 mb-3">
             <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-inicio">De</label><input class="form-control" id="rel-entradas-inicio" type="date"></div>
             <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-fim">Até</label><input class="form-control" id="rel-entradas-fim" type="date"></div>
             <div class="col-12 col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="button" id="btn-rel-entradas"><i class="bi bi-search me-1"></i>Filtrar</button></div>
           </div>
-          <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Data</th><th>Peça</th><th class="text-end">Qtd.</th><th class="text-end">Custo un.</th><th class="text-end">Total</th><th>Usuário</th></tr></thead><tbody id="tabela-rel-entradas"><tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr></tbody></table></div>
+          <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Data</th><th>Tipo</th><th>Peça</th><th class="text-end">Qtd.</th><th class="text-end">Custo un.</th><th class="text-end">Total</th><th>Usuário</th></tr></thead><tbody id="tabela-rel-entradas"><tr><td colspan="7" class="text-center text-muted py-4">Carregando...</td></tr></tbody></table></div>
         </div>
       </div></div>
     </div>

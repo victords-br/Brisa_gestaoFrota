@@ -470,8 +470,11 @@
       return;
     }
 
-    // 2) Upload único do PDF
-    const caminho = `notas/${notaId}/${Date.now()}-${arquivo.name}`;
+    // 2) Upload único do PDF (Storage exige chave ASCII: remover acentos)
+    const nomeSeguro = arquivo.name
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9._ -]+/g, '_');
+    const caminho = `notas/${notaId}/${Date.now()}-${nomeSeguro}`;
     const { error: erroUpload } = await window.db.storage
       .from('notas-fiscais')
       .upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
@@ -570,19 +573,24 @@
 
   async function carregarRelEntradas() {
     const tbody = document.getElementById('tabela-rel-entradas');
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Carregando...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Carregando...</td></tr>';
     const inicio = document.getElementById('rel-entradas-inicio').value || null;
     const fim = document.getElementById('rel-entradas-fim').value || null;
     const { data, error } = await window.db.rpc('relatorio_entradas', { p_inicio: inicio, p_fim: fim });
-    if (error) { tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">${escapeHTML(error.message)}</td></tr>`; return; }
-    tbody.innerHTML = data?.length ? data.map(r => `<tr>
+    if (error) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${escapeHTML(error.message)}</td></tr>`; return; }
+    tbody.innerHTML = data?.length ? data.map(r => {
+      const devolucao = (r.tipo || '').toLowerCase().startsWith('devolu');
+      const badge = devolucao ? 'stock-low' : 'stock-ok';
+      return `<tr>
         <td class="text-nowrap">${escapeHTML(dataBR(r.data))}</td>
+        <td><span class="badge ${badge}">${escapeHTML(r.tipo)}</span></td>
         <td>${escapeHTML(r.peca)}</td>
         <td class="text-end">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
         <td class="text-end">${moeda(r.custo_unitario)}</td>
         <td class="text-end fw-bold">${moeda(r.custo_total)}</td>
         <td>${escapeHTML(r.usuario)}</td>
-      </tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma entrada no período.</td></tr>';
+      </tr>`;
+    }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma entrada no período.</td></tr>';
   }
 
   async function carregarRelParadas() {
