@@ -88,11 +88,13 @@
         <td>${qtd}</td>
         <td>${escapeHTML(n.fornecedor || '—')}</td>
         <td><strong>${formatarMoeda(n.valor_total)}</strong></td>
-        <td><small>${escapeHTML(n.arquivo_nome)}</small></td>
+        <td><small>${escapeHTML(n.arquivo_nome || '—')}</small></td>
         <td>
-          <button class="btn btn-sm btn-outline-primary btn-ver-nf" data-path="${escapeHTML(n.storage_path)}" data-nome="${escapeHTML(n.arquivo_nome)}">
-            <i class="bi bi-file-earmark-pdf me-1"></i>Ver NF
-          </button>
+          ${n.storage_path
+            ? `<button class="btn btn-sm btn-outline-primary btn-ver-nf" data-path="${escapeHTML(n.storage_path)}" data-nome="${escapeHTML(n.arquivo_nome)}"><i class="bi bi-file-earmark-pdf me-1"></i>Ver NF</button>`
+            : (perfil.role === 'admin'
+                ? `<button class="btn btn-sm btn-outline-warning btn-anexar-nf" data-item="${escapeHTML(n.referencia_id)}"><i class="bi bi-paperclip me-1"></i>Anexar NF</button>`
+                : '<span class="text-muted small">Sem NF</span>')}
         </td>
       </tr>`;
     }).join('');
@@ -106,6 +108,32 @@
           .createSignedUrl(path, 60); // 60 segundos de validade
         if (error) { alert('Erro ao gerar link da NF: ' + error.message); return; }
         if (data?.signedUrl) window.open(data.signedUrl, '_blank');
+      });
+    });
+
+    // Anexar NF em notas sem arquivo (modelo em lote)
+    document.querySelectorAll('.btn-anexar-nf').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const itemId = btn.dataset.item;
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.pdf,.jpg,.jpeg,.png';
+        input.addEventListener('change', async () => {
+          const arquivo = input.files?.[0];
+          if (!arquivo) return;
+          btn.disabled = true;
+          const nomeSeguro = arquivo.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9._ -]+/g, '_');
+          const caminho = `notas/avulso/${Date.now()}-${nomeSeguro}`;
+          const { error: erroUpload } = await window.db.storage
+            .from('notas-fiscais').upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
+          if (erroUpload) { alert('Erro ao enviar NF: ' + erroUpload.message); btn.disabled = false; return; }
+          const { error: erroRpc } = await window.db.rpc('definir_arquivo_nota_por_item', {
+            p_item_id: Number(itemId), p_storage_path: caminho, p_arquivo_nome: arquivo.name
+          });
+          if (erroRpc) { alert('Erro ao vincular NF: ' + erroRpc.message); btn.disabled = false; return; }
+          carregarNotas();
+        });
+        input.click();
       });
     });
   }
