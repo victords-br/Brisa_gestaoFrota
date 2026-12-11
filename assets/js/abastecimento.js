@@ -249,29 +249,35 @@
     atualizarPreview();
   }
 
-  // ---------- KPIs do mês ----------
+  // ---------- Indicadores reativos ao filtro ----------
   async function carregarKpis() {
-    const hoje = new Date();
-    const inicio = hojeISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1));
-    const fim = hojeISO(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0));
-    const { data, error } = await window.db
+    const query = window.db
       .from('mapa_abastecimento')
-      .select('km_ini, km_fim, qtd_litros')
-      .gte('data', inicio)
-      .lte('data', fim)
-      .limit(5000);
-
+      .select('km_ini, km_fim, qtd_litros, veiculo_id')
+      .limit(10000);
+    const { data, error } = await aplicarFiltros(query);
     const registros = error ? [] : (data || []);
-    const litros = registros.reduce((soma, registro) => soma + Number(registro.qtd_litros || 0), 0);
-    const km = registros.reduce((soma, registro) => {
-      const rodados = Number(registro.km_fim) - Number(registro.km_ini);
-      return soma + (rodados > 0 ? rodados : 0);
-    }, 0);
 
-    document.getElementById('kpi-abastecimentos').textContent = registros.length;
+    let litros = 0;
+    let km = 0;
+    const veiculos = new Set();
+    registros.forEach((registro) => {
+      const l = Number(registro.qtd_litros || 0);
+      const rodados = Number(registro.km_fim) - Number(registro.km_ini);
+      litros += l;
+      if (rodados > 0) km += rodados;
+      if (registro.veiculo_id != null) veiculos.add(Number(registro.veiculo_id));
+    });
+
+    const n = registros.length;
+    document.getElementById('kpi-abastecimentos').textContent = numero(n);
     document.getElementById('kpi-litros').textContent = numero(litros);
     document.getElementById('kpi-km').textContent = numero(km);
     document.getElementById('kpi-consumo').textContent = litros > 0 ? `${numero(km / litros, 2)} km/l` : '—';
+    document.getElementById('kpi-veiculos').textContent = numero(veiculos.size);
+    document.getElementById('kpi-media-litros').textContent = n > 0 ? numero(litros / n, 1) : '—';
+    document.getElementById('kpi-media-km').textContent = n > 0 ? numero(km / n, 1) : '—';
+    document.getElementById('kpi-litros-100').textContent = km > 0 ? numero((litros / km) * 100, 2) : '—';
   }
 
   // ---------- Lista ----------
@@ -460,14 +466,14 @@
 
   document.getElementById('form-filtros').addEventListener('change', () => {
     limite = 100;
-    carregarLista();
+    Promise.all([carregarLista(), carregarKpis()]);
   });
   document.getElementById('form-filtros').addEventListener('submit', (event) => event.preventDefault());
 
   document.getElementById('btn-limpar-filtros').addEventListener('click', () => {
     document.getElementById('form-filtros').reset();
     limite = 100;
-    carregarLista();
+    Promise.all([carregarLista(), carregarKpis()]);
   });
 
   document.getElementById('btn-carregar-mais').addEventListener('click', () => {
