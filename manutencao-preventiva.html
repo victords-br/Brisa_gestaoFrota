@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-br" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manutenção Preventiva — Brisa Transporte</title>
+  <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/brand.css">
+  <link rel="stylesheet" href="assets/css/warehouse.css">
+  <script src="assets/vendor/supabase.min.js"></script>
+</head>
+<body class="warehouse-page">
+  <nav class="navbar navbar-expand-lg warehouse-nav">
+    <div class="container-fluid">
+      <a class="navbar-brand brand-lockup" href="dashboard.html" aria-label="Brisa Transporte, início">
+        <img class="brand-logo" src="assets/brisa-logo.svg" alt="">
+        <span class="brand-name"><strong>Brisa Transporte</strong><small>GESTÃO DE FROTA</small></span>
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="dashboard.html"><i class="bi bi-wrench-adjustable me-1"></i>Manutenção</a>
+        <a class="btn btn-sm btn-outline-secondary" href="almoxarifado.html"><i class="bi bi-box-seam me-1"></i>Almoxarifado</a>
+        <button class="btn btn-sm btn-danger" id="btn-sair" title="Sair"><i class="bi bi-box-arrow-right"></i><span class="ms-1">Sair</span></button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid warehouse-shell">
+    <header class="warehouse-heading">
+      <div>
+        <p class="warehouse-eyebrow">MANUTENÇÃO / PREVENTIVA</p>
+        <h1>Controle por Quilometragem</h1>
+      </div>
+      <div class="warehouse-live"><span></span>Atualizado agora</div>
+    </header>
+
+    <section class="row g-3 warehouse-kpis mb-3" aria-label="Indicadores">
+      <div class="col-6 col-md"><article class="warehouse-kpi"><span>Revisões vencidas</span><strong id="kpi-rev-venc">—</strong><i class="bi bi-exclamation-octagon"></i></article></div>
+      <div class="col-6 col-md"><article class="warehouse-kpi"><span>Revisões próximas</span><strong id="kpi-rev-prox">—</strong><i class="bi bi-clock-history"></i></article></div>
+      <div class="col-6 col-md"><article class="warehouse-kpi"><span>Componentes vencidos</span><strong id="kpi-comp-venc">—</strong><i class="bi bi-gear-wide-connected"></i></article></div>
+      <div class="col-6 col-md"><article class="warehouse-kpi"><span>Componentes próximos</span><strong id="kpi-comp-prox">—</strong><i class="bi bi-tools"></i></article></div>
+      <div class="col-6 col-md"><article class="warehouse-kpi"><span>Revisões s/ lançar</span><strong id="kpi-sem-dados">—</strong><i class="bi bi-clipboard-x"></i></article></div>
+    </section>
+
+    <section class="warehouse-panel">
+      <div class="panel-heading panel-heading-table">
+        <div><span class="panel-icon"><i class="bi bi-speedometer2"></i></span><h2>Revisões e componentes</h2></div>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-warehouse" id="btn-novo-componente"><i class="bi bi-plus-lg me-1"></i>Novo componente</button>
+          <button class="btn btn-sm btn-outline-secondary" id="btn-importar-csv"><i class="bi bi-upload me-1"></i>Importar revisões</button>
+          <button class="btn btn-sm btn-outline-secondary" id="btn-importar-comp"><i class="bi bi-upload me-1"></i>Importar componentes</button>
+          <button class="btn btn-sm btn-outline-secondary" id="btn-gerar-os"><i class="bi bi-clipboard-check me-1"></i>Gerar OS</button>
+          <button class="btn btn-sm btn-outline-secondary" id="btn-gerar-pdf"><i class="bi bi-file-earmark-pdf me-1"></i>Gerar PDF</button>
+          <input type="file" id="input-csv" accept=".csv" class="d-none">
+          <input type="file" id="input-comp" accept=".csv" class="d-none">
+        </div>
+      </div>
+
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#aba-revisoes" type="button">Revisões</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-componentes" type="button">Componentes</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-os" type="button">OS Preventiva</button></li>
+      </ul>
+
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-12 col-md-4">
+          <label class="form-label small text-muted mb-1" for="filtro-veiculo"><i class="bi bi-truck me-1"></i>Veículo</label>
+          <select class="form-select form-select-sm" id="filtro-veiculo">
+            <option value="">— Selecione o veículo —</option>
+          </select>
+        </div>
+        <div class="col-12 col-md-4">
+          <label class="form-label small text-muted mb-1" for="filtro-situacao"><i class="bi bi-funnel me-1"></i>Situação</label>
+          <select class="form-select form-select-sm" id="filtro-situacao">
+            <option value="">Todas</option>
+            <option value="Pendentes" selected>⚠ Somente alertas (Vencido + Próximo)</option>
+            <option value="Vencido">Somente Vencidos</option>
+            <option value="Próximo">Somente Próximos</option>
+            <option value="Sem dados">Sem dados (nunca lançado)</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <span class="small text-muted">Mostrando <strong>alertas da frota</strong>. Escolha um carro para auditar OU uma situação para filtrar.</span>
+        </div>
+      </div>
+
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="aba-revisoes">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle warehouse-table">
+              <thead><tr>
+                <th>Veículo</th><th>Plano</th><th>Intervalo</th>
+                <th class="text-end">Odom. veículo</th><th class="text-end">Km exec.</th><th class="text-end">Data exec.</th>
+                <th class="text-end">Próxima km</th><th class="text-end">Excesso km</th><th>Status</th><th class="text-end">Ações</th>
+              </tr></thead>
+              <tbody id="tabela-revisoes"><tr><td colspan="10" class="text-center text-muted py-4">Carregando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-pane fade" id="aba-componentes">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle warehouse-table">
+              <thead><tr>
+                <th>Veículo</th><th>Componente</th><th>Posição</th><th>Marca</th>
+                <th class="text-end">Km atual</th><th class="text-end">Km colocação</th><th class="text-end">Vida útil</th>
+                <th class="text-end">Rodado</th><th class="text-end">Diferença</th><th>Status</th><th class="text-end">Ações</th>
+              </tr></thead>
+              <tbody id="tabela-componentes"><tr><td colspan="11" class="text-center text-muted py-4">Carregando...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-pane fade" id="aba-os">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle warehouse-table">
+              <thead><tr>
+                <th>Veículo</th><th>Plano</th><th class="text-end">Marco km</th><th class="text-end">Seq.</th>
+                <th class="text-end">Itens V/R</th><th>Status</th><th class="text-end">Ações</th>
+              </tr></thead>
+              <tbody id="tabela-os"><tr><td colspan="7" class="text-center text-muted py-4">Nenhuma OS gerada. Use "Gerar OS".</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="warehouse-footnote">
+      <span id="msg-preventiva" aria-live="polite"></span>
+    </footer>
+  </main>
+
+  <div class="modal fade" id="modal-editar" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="modal-editar-titulo">Editar</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="modal-editar-corpo"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-warehouse" id="btn-salvar-edicao">Salvar</button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="modal fade" id="modal-os" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title" id="modal-os-titulo">OS Preventiva</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="modal-os-corpo"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Fechar</button>
+        <button class="btn btn-warehouse" id="btn-imprimir-os"><i class="bi bi-printer me-1"></i>Imprimir</button>
+      </div>
+    </div></div>
+  </div>
+
+  <script src="assets/bootstrap/js/bootstrap.min.js"></script>
+  <script src="assets/vendor/jspdf.min.js"></script>
+  <script src="assets/vendor/jspdf-autotable.min.js"></script>
+  <script src="assets/js/supabase-config.js?v=20261207-2"></script>
+  <script src="assets/js/manutencao-preventiva.js?v=20261215-1"></script>
+</body>
+</html>

@@ -49,11 +49,13 @@
     const tbody = document.getElementById('tabela-pecas');
     const { data, error } = await window.db.from('pecas').select('*').eq('ativo', true).order('nome');
     if (error) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Erro ao carregar estoque. Confira a migração e as permissões no Supabase.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Erro ao carregar estoque. Confira a migração e as permissões no Supabase.</td></tr>';
       return;
     }
 
     pecasCache = data || [];
+    const { data: vidasUtil } = await window.db.from('pecas_vida_util').select('codigo, vida_util_km');
+    const vidaUtilPorCodigo = new Map((vidasUtil || []).map(v => [v.codigo, Number(v.vida_util_km)]));
     const abaixoMinimo = pecasCache.filter(peca => Number(peca.saldo_estoque) <= Number(peca.estoque_minimo));
     const valorTotal = pecasCache.reduce((total, peca) => total + Number(peca.saldo_estoque) * Number(peca.custo_medio), 0);
     document.getElementById('kpi-pecas').textContent = pecasCache.length;
@@ -75,9 +77,10 @@
         <td>${minimo.toLocaleString('pt-BR')} ${escapeHTML(peca.unidade)}</td>
         <td>${moeda(peca.custo_medio)}</td>
         <td>${moeda(saldo * Number(peca.custo_medio))}</td>
+        <td class="text-end">${vidaUtilPorCodigo.has(peca.codigo) ? `${Number(vidaUtilPorCodigo.get(peca.codigo)).toLocaleString('pt-BR')} km` : '<span class="text-muted">—</span>'}</td>
         <td><span class="badge ${baixo ? 'stock-low' : 'stock-ok'}">${baixo ? 'Repor' : 'Normal'}</span></td>
       </tr>`;
-    }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma peça cadastrada.</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">Nenhuma peça cadastrada.</td></tr>';
 
     document.querySelectorAll('#form-entrada .entrada-peca').forEach(sel => {
       const atual = sel.value;
