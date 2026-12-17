@@ -111,12 +111,29 @@
 
   async function carregarRelEntradas() {
     const tbody = document.getElementById('tabela-rel-entradas');
+    const painelTotal = document.getElementById('total-rel-entradas');
     tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Carregando...</td></tr>';
+    if (painelTotal) { painelTotal.classList.add('d-none'); painelTotal.innerHTML = ''; }
     const inicio = document.getElementById('rel-entradas-inicio').value || null;
     const fim = document.getElementById('rel-entradas-fim').value || null;
+    const tipoFiltro = document.getElementById('rel-entradas-tipo')?.value || '';
     const { data, error } = await window.db.rpc('relatorio_entradas', { p_inicio: inicio, p_fim: fim });
     if (error) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${error.message}</td></tr>`; return; }
-    tbody.innerHTML = data?.length ? data.map(r => {
+    const todas = data || [];
+    const linhas = tipoFiltro ? todas.filter(r => {
+      const devolucao = (r.tipo || '').toLowerCase().startsWith('devolu');
+      return tipoFiltro === 'devolucao' ? devolucao : !devolucao;
+    }) : todas;
+    const totalCompras = todas
+      .filter(r => !(r.tipo || '').toLowerCase().startsWith('devolu'))
+      .reduce((s, r) => s + Number(r.custo_total || 0), 0);
+    if (painelTotal) {
+      painelTotal.classList.remove('d-none');
+      painelTotal.innerHTML = `
+        <div><small class="text-muted d-block">Total das compras</small><strong class="fs-5 text-success">${moeda(totalCompras)}</strong></div>
+        <div class="text-end"><small class="text-muted d-block">Lançamentos exibidos</small><strong class="fs-5">${linhas.length.toLocaleString('pt-BR')}</strong></div>`;
+    }
+    tbody.innerHTML = linhas.length ? linhas.map(r => {
       const devolucao = (r.tipo || '').toLowerCase().startsWith('devolu');
       const badge = devolucao ? 'bg-warning text-dark' : 'bg-success';
       return `<tr>
@@ -128,7 +145,7 @@
         <td class="text-end fw-bold">${moeda(r.custo_total)}</td>
         <td>${r.usuario}</td>
       </tr>`;
-    }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma entrada no período.</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma entrada no período para o tipo selecionado.</td></tr>';
   }
 
   async function carregarRelParadas() {
