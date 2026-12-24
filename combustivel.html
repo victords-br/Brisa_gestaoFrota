@@ -96,8 +96,16 @@
               <input type="text" class="form-control" id="comb-fornecedor" maxlength="120" placeholder="Ex.: Transportes ABC" required>
             </div>
             <div class="mb-3">
+              <label class="form-label" for="comb-condicao">Condição de pagamento</label>
+              <select class="form-select" id="comb-condicao" required>
+                <option value="">Selecione...</option>
+                <option value="À vista">À vista</option>
+                <option value="A prazo">A prazo</option>
+              </select>
+            </div>
+            <div class="mb-3">
               <label class="form-label" for="comb-nf">Nota fiscal</label>
-              <input type="text" class="form-control" id="comb-nf" maxlength="60" placeholder="Opcional">
+              <input type="text" class="form-control" id="comb-nf" maxlength="60" placeholder="Ex.: 145045" required>
             </div>
             <div class="mb-3">
               <label class="form-label" for="comb-data">Data da entrega</label>
@@ -173,6 +181,6 @@
   </main>
 
   <script src="assets/js/supabase-config.js?v=20261224-1"></script>
-  <script src="assets/js/combustivel.js?v=20261209-1"></script>
+  <script src="assets/js/combustivel.js?v=20261224-1"></script>
 </body>
 </html>

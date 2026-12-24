@@ -457,6 +457,7 @@
     const fornecedor = document.getElementById('entrada-fornecedor').value.trim();
     const numeroNf = document.getElementById('entrada-numero-nf').value.trim();
     const dataNota = document.getElementById('entrada-data').value || null;
+    const condicao = document.getElementById('entrada-condicao').value || null;
     const observacao = document.getElementById('entrada-observacao').value.trim();
 
     // 1) Cria a nota + itens + movimentacoes
@@ -471,6 +472,11 @@
       mensagem('msg-entrada', error.message, 'error');
       button.disabled = false;
       return;
+    }
+
+    // 1.1) Grava a condicao de pagamento (a_vista / a_prazo)
+    if (condicao) {
+      await window.db.rpc('definir_condicao_nota', { p_nota_id: notaId, p_condicao: condicao });
     }
 
     // 2) Upload único do PDF (Storage exige chave ASCII: remover acentos)

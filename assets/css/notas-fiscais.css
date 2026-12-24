@@ -8,6 +8,9 @@
 .nf-badge-peca { background: #e3f1e9; color: #176b57; }
 .nf-badge-combustivel { background: #fbefd9; color: #a45b08; }
 #tabela-notas td { font-size: 0.875rem; }
+#tabela-notas .btn { white-space: nowrap; }
+#tabela-notas td:last-child { text-align: center; }
+.btn-editar-nf { --bs-btn-padding-x: 0.6rem; }
 
 .nf-item-line { border-bottom: 1px solid rgba(0, 0, 0, 0.06); padding-bottom: 0.5rem; }
 .nf-item-line:last-child { border-bottom: 0; padding-bottom: 0; }

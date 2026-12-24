@@ -61,9 +61,10 @@
         <article class="warehouse-panel h-100">
           <div class="panel-heading"><div><span class="panel-icon panel-icon-amber"><i class="bi bi-box-arrow-in-down"></i></span><h2>Registrar entrada</h2></div></div>
           <form id="form-entrada" class="row g-3">
-            <div class="col-sm-6"><label class="form-label" for="entrada-fornecedor">Fornecedor</label><input class="form-control" id="entrada-fornecedor" maxlength="120" placeholder="Nome do fornecedor"></div>
-            <div class="col-sm-3"><label class="form-label" for="entrada-numero-nf">Nº da nota</label><input class="form-control" id="entrada-numero-nf" maxlength="60" placeholder="Ex.: 145045"></div>
-            <div class="col-sm-3"><label class="form-label" for="entrada-data">Data da nota</label><input class="form-control" id="entrada-data" type="date"></div>
+            <div class="col-sm-4"><label class="form-label" for="entrada-fornecedor">Fornecedor</label><input class="form-control" id="entrada-fornecedor" maxlength="120" placeholder="Nome do fornecedor" required></div>
+            <div class="col-sm-3"><label class="form-label" for="entrada-numero-nf">Nº da nota</label><input class="form-control" id="entrada-numero-nf" maxlength="60" placeholder="Ex.: 145045" required></div>
+            <div class="col-sm-3"><label class="form-label" for="entrada-data">Data da nota</label><input class="form-control" id="entrada-data" type="date" required></div>
+            <div class="col-sm-2"><label class="form-label" for="entrada-condicao">Condição</label><select class="form-select" id="entrada-condicao" required><option value="">Selecione...</option><option value="a_vista">À vista</option><option value="a_prazo">A prazo</option></select></div>
             <div class="col-12">
               <label class="form-label d-flex align-items-center justify-content-between">Itens da nota
                 <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-add-entrada-item"><i class="bi bi-plus-lg me-1"></i>Adicionar peça</button>
@@ -350,6 +351,6 @@
 
   <script src="assets/bootstrap/js/bootstrap.min.js"></script>
   <script src="assets/js/supabase-config.js?v=20261224-1"></script>
-  <script src="assets/js/almoxarifado.js?v=20261211-1"></script>
+  <script src="assets/js/almoxarifado.js?v=20261224-2"></script>
 </body>
 </html>

@@ -220,6 +220,7 @@
     const fornecedor = document.getElementById('comb-fornecedor').value.trim();
     const nf = document.getElementById('comb-nf').value.trim();
     const data = document.getElementById('comb-data').value;
+    const condicao = document.getElementById('comb-condicao').value || null;
     const arquivo = document.getElementById('comb-arquivo').files?.[0];
 
     if (!tipo || litros <= 0 || valor < 0 || !fornecedor || !data) {
@@ -264,6 +265,11 @@
       botao.disabled = false;
       botao.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Registrar entrada';
       return;
+    }
+
+    // 1.1) Grava a condicao de pagamento (a_vista / a_prazo)
+    if (condicao) {
+      await window.db.rpc('definir_condicao_combustivel', { p_id: entradaId, p_condicao: condicao });
     }
 
     // 2) Faz upload da NF no storage

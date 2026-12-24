@@ -62,9 +62,13 @@
             <option value="combustivel">Combustível</option>
           </select>
         </div>
-        <div class="col-sm-4">
+        <div class="col-sm-2">
+          <label class="form-label" for="filtro-numero">Nº da nota</label>
+          <input type="text" class="form-control" id="filtro-numero" placeholder="Ex.: 145045">
+        </div>
+        <div class="col-sm-2">
           <label class="form-label" for="filtro-fornecedor">Fornecedor</label>
-          <input type="text" class="form-control" id="filtro-fornecedor" placeholder="Buscar por fornecedor...">
+          <input type="text" class="form-control" id="filtro-fornecedor" placeholder="Buscar...">
         </div>
         <div class="col-12 d-flex gap-2">
           <button type="submit" class="btn btn-warehouse"><i class="bi bi-search me-1"></i>Filtrar</button>
@@ -73,103 +77,80 @@
       </form>
     </section>
 
-    <!-- Lançamento de nota fiscal -->
-    <section class="warehouse-panel mb-4">
-      <div class="panel-heading">
-        <div>
-          <span class="panel-icon panel-icon-amber"><i class="bi bi-file-earmark-plus"></i></span>
-          <h2>Lançar nota fiscal</h2>
-        </div>
-      </div>
-      <form id="form-lancar-nf" class="row g-3">
-        <div class="col-sm-6 col-lg-4">
-          <label class="form-label" for="nf-fornecedor">Fornecedor</label>
-          <input class="form-control" id="nf-fornecedor" maxlength="120" placeholder="Nome do fornecedor" required>
-        </div>
-        <div class="col-sm-3 col-lg-2">
-          <label class="form-label" for="nf-numero">Nº da nota</label>
-          <input class="form-control" id="nf-numero" maxlength="60" placeholder="Ex.: 145045">
-        </div>
-        <div class="col-sm-3 col-lg-2">
-          <label class="form-label" for="nf-emissao">Data de emissão</label>
-          <input class="form-control" id="nf-emissao" type="date" required>
-        </div>
-        <div class="col-sm-6 col-lg-2">
-          <label class="form-label" for="nf-condicao">Condição</label>
-          <select class="form-select" id="nf-condicao" required>
-            <option value="a_vista">À vista</option>
-            <option value="a_prazo">A prazo</option>
-          </select>
-        </div>
-        <div class="col-sm-6 col-lg-2">
-          <label class="form-label" for="nf-arquivo">Nota fiscal (PDF/JPG/PNG)</label>
-          <input class="form-control" id="nf-arquivo" type="file" accept="application/pdf,image/jpeg,image/png">
-        </div>
-        <div class="col-12">
-          <label class="form-label" for="nf-observacao">Observação <span class="text-muted">(opcional)</span></label>
-          <input class="form-control" id="nf-observacao" maxlength="240">
-        </div>
-        <div class="col-12 d-flex flex-wrap align-items-center gap-2">
-          <button type="button" class="btn btn-outline-secondary" id="btn-nf-itens"><i class="bi bi-list-ul me-1"></i>Itens da nota (<span id="nf-itens-count">0</span>)</button>
-          <button type="submit" class="btn btn-warehouse" id="btn-salvar-nf"><i class="bi bi-check2-circle me-1"></i>Registrar nota</button>
-          <span class="form-feedback" id="msg-nf" aria-live="polite"></span>
-        </div>
-      </form>
-    </section>
-
     <!-- Resultados -->
-    <section class="warehouse-panel">
+    <section class="warehouse-panel" id="painel-resultados" hidden>
       <div class="panel-heading">
         <div>
           <span class="panel-icon panel-icon-amber"><i class="bi bi-receipt-cutoff"></i></span>
-          <h2>Notas fiscais (<span id="total-resultados">0</span>)</h2>
+          <h2>Resultado</h2>
         </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-exportar-nf"><i class="bi bi-file-earmark-arrow-down me-1"></i>Exportar CSV</button>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-md-4"><article class="warehouse-kpi"><span>Total no filtro</span><strong id="kpi-total-filtro">R$ 0,00</strong><i class="bi bi-cash-stack"></i></article></div>
+        <div class="col-12 col-md-4"><article class="warehouse-kpi"><span>Total de peças</span><strong id="kpi-total-pecas">R$ 0,00</strong><i class="bi bi-box-seam"></i></article></div>
+        <div class="col-12 col-md-4"><article class="warehouse-kpi"><span>Total de combustível</span><strong id="kpi-total-comb">R$ 0,00</strong><i class="bi bi-fuel-pump"></i></article></div>
       </div>
       <div class="table-responsive">
         <table class="table table-sm align-middle">
           <thead>
             <tr>
-              <th>Data</th>
               <th>Emissão</th>
+              <th>Nº nota</th>
               <th>Tipo</th>
               <th>Item</th>
-              <th>Quantidade</th>
+              <th class="text-end">Qtd.</th>
+              <th class="text-end">Valor un.</th>
+              <th class="text-end">Valor total</th>
               <th>Fornecedor</th>
-              <th>Valor total</th>
               <th>Condição</th>
               <th>Arquivo</th>
-              <th>Ação</th>
+              <th id="th-acao">Ação</th>
             </tr>
           </thead>
-          <tbody id="tabela-notas">
-            <tr><td colspan="10" class="text-center text-muted">Carregando...</td></tr>
-          </tbody>
+          <tbody id="tabela-notas"></tbody>
         </table>
       </div>
     </section>
   </main>
 
-  <div class="modal fade" id="modal-nf-itens" tabindex="-1" aria-labelledby="modal-nf-itens-titulo" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+  <div class="modal fade" id="modal-editar-nf" tabindex="-1" aria-labelledby="modal-editar-nf-titulo" aria-hidden="true">
+    <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h2 class="modal-title h5" id="modal-nf-itens-titulo">Itens da nota</h2>
+          <h2 class="modal-title h5" id="modal-editar-nf-titulo">Editar nota</h2>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
         </div>
         <div class="modal-body">
-          <p class="text-muted small">Monte a nota com itens de Peça (almoxarifado) e/ou Combustível.</p>
-          <div id="nf-itens-linhas" class="d-flex flex-column gap-2"></div>
-          <button type="button" class="btn btn-sm btn-outline-secondary mt-3" id="btn-nf-add-linha"><i class="bi bi-plus-lg me-1"></i>Adicionar item</button>
+          <input type="hidden" id="edit-nf-id">
+          <input type="hidden" id="edit-nf-origem">
+          <div class="mb-3">
+            <label class="form-label" for="edit-nf-numero">Nº da nota</label>
+            <input type="text" class="form-control" id="edit-nf-numero" maxlength="60">
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="edit-nf-emissao">Data de emissão</label>
+            <input type="date" class="form-control" id="edit-nf-emissao">
+          </div>
+          <div>
+            <label class="form-label" for="edit-nf-condicao">Condição de pagamento</label>
+            <select class="form-select" id="edit-nf-condicao">
+              <option value="">—</option>
+              <option value="a_vista">À vista</option>
+              <option value="a_prazo">A prazo</option>
+            </select>
+          </div>
         </div>
-        <div class="modal-footer justify-content-between">
-          <div>Total dos itens: <strong id="nf-itens-total">R$ 0,00</strong></div>
-          <button type="button" class="btn btn-warehouse" id="btn-nf-itens-ok" data-bs-dismiss="modal"><i class="bi bi-check2 me-1"></i>Confirmar itens</button>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-warehouse" id="btn-salvar-edit-nf"><i class="bi bi-check2 me-1"></i>Salvar</button>
         </div>
       </div>
     </div>
   </div>
 
+  <script src="assets/bootstrap/js/bootstrap.min.js"></script>
   <script src="assets/js/supabase-config.js?v=20261224-1"></script>
-  <script src="assets/js/notas-fiscais.js?v=20261223-1"></script>
+  <script src="assets/js/notas-fiscais.js?v=20261224-7"></script>
 </body>
 </html>
