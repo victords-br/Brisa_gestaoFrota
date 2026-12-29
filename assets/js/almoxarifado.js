@@ -592,14 +592,14 @@
   async function carregarRelEntradas() {
     const tbody = document.getElementById('tabela-rel-entradas');
     const painelTotal = document.getElementById('total-rel-entradas');
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Carregando...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Carregando...</td></tr>';
     if (painelTotal) { painelTotal.classList.add('d-none'); painelTotal.innerHTML = ''; }
     const inicio = document.getElementById('rel-entradas-inicio').value || null;
     const fim = document.getElementById('rel-entradas-fim').value || null;
     const tipoFiltro = document.getElementById('rel-entradas-tipo')?.value || '';
     const catFiltro = document.getElementById('rel-entradas-categoria')?.value || '';
     const { data, error } = await window.db.rpc('relatorio_entradas', { p_inicio: inicio, p_fim: fim });
-    if (error) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${escapeHTML(error.message)}</td></tr>`; return; }
+    if (error) { tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-4">${escapeHTML(error.message)}</td></tr>`; return; }
     const todas = data || [];
     popularCategoriasEntradas(todas);
     const linhas = todas.filter(r => {
@@ -626,12 +626,13 @@
         <td class="text-nowrap">${escapeHTML(dataBR(r.data))}</td>
         <td><span class="badge ${badge}">${escapeHTML(r.tipo)}</span></td>
         <td>${escapeHTML(r.peca)}</td>
+        <td>${escapeHTML(r.categoria || '—')}</td>
         <td class="text-end">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
         <td class="text-end">${moeda(r.custo_unitario)}</td>
         <td class="text-end fw-bold">${moeda(r.custo_total)}</td>
         <td>${escapeHTML(r.usuario)}</td>
       </tr>`;
-    }).join('') : '<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma entrada no período para o tipo selecionado.</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="text-center text-muted py-4">Nenhuma entrada no período para o tipo selecionado.</td></tr>';
   }
 
   async function carregarRelParadas() {
