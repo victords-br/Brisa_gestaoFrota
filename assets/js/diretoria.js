@@ -109,6 +109,15 @@
   // ---------- Relatórios replicados ----------
   const dataBR = (v) => v ? new Date(v).toLocaleDateString('pt-BR') : '—';
 
+  function popularCategoriasEntradas(linhas) {
+    const sel = document.getElementById('rel-entradas-categoria');
+    if (!sel) return;
+    const atual = sel.value;
+    const cats = [...new Set(linhas.map(r => (r.categoria || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    sel.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (atual && cats.includes(atual)) sel.value = atual;
+  }
+
   async function carregarRelEntradas() {
     const tbody = document.getElementById('tabela-rel-entradas');
     const painelTotal = document.getElementById('total-rel-entradas');
@@ -117,14 +126,20 @@
     const inicio = document.getElementById('rel-entradas-inicio').value || null;
     const fim = document.getElementById('rel-entradas-fim').value || null;
     const tipoFiltro = document.getElementById('rel-entradas-tipo')?.value || '';
+    const catFiltro = document.getElementById('rel-entradas-categoria')?.value || '';
     const { data, error } = await window.db.rpc('relatorio_entradas', { p_inicio: inicio, p_fim: fim });
     if (error) { tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">${error.message}</td></tr>`; return; }
     const todas = data || [];
-    const linhas = tipoFiltro ? todas.filter(r => {
-      const devolucao = (r.tipo || '').toLowerCase().startsWith('devolu');
-      return tipoFiltro === 'devolucao' ? devolucao : !devolucao;
-    }) : todas;
-    const totalCompras = todas
+    popularCategoriasEntradas(todas);
+    const linhas = todas.filter(r => {
+      if (tipoFiltro) {
+        const devolucao = (r.tipo || '').toLowerCase().startsWith('devolu');
+        if (tipoFiltro === 'devolucao' ? !devolucao : devolucao) return false;
+      }
+      if (catFiltro && (r.categoria || '') !== catFiltro) return false;
+      return true;
+    });
+    const totalCompras = linhas
       .filter(r => !(r.tipo || '').toLowerCase().startsWith('devolu'))
       .reduce((s, r) => s + Number(r.custo_total || 0), 0);
     if (painelTotal) {

@@ -73,9 +73,10 @@
           <p class="text-muted small">Mostra tudo o que entrou no estoque no período escolhido — peça, quantidade, custo e quem lançou. A coluna <strong>Tipo</strong> separa o que é compra (<em>Entrada</em>) do que é peça devolvida (<em>Devolução</em>). Use para auditar compras e conferir o que foi estocado.</p>
           <p class="text-muted small">Mostra tudo o que entrou no estoque no período escolhido — peça, quantidade, custo e quem lançou. Use para auditar compras e conferir o que foi estocado.</p>
           <div class="row g-2 mb-3">
-            <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-inicio">De</label><input class="form-control" id="rel-entradas-inicio" type="date"></div>
-            <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-fim">Até</label><input class="form-control" id="rel-entradas-fim" type="date"></div>
-            <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-tipo">Tipo</label><select class="form-select" id="rel-entradas-tipo"><option value="">Todos</option><option value="entrada">Entrada</option><option value="devolucao">Devolução</option></select></div>
+            <div class="col-6 col-md-2"><label class="form-label" for="rel-entradas-inicio">De</label><input class="form-control" id="rel-entradas-inicio" type="date"></div>
+            <div class="col-6 col-md-2"><label class="form-label" for="rel-entradas-fim">Até</label><input class="form-control" id="rel-entradas-fim" type="date"></div>
+            <div class="col-6 col-md-2"><label class="form-label" for="rel-entradas-tipo">Tipo</label><select class="form-select" id="rel-entradas-tipo"><option value="">Todos</option><option value="entrada">Entrada</option><option value="devolucao">Devolução</option></select></div>
+            <div class="col-6 col-md-3"><label class="form-label" for="rel-entradas-categoria">Categoria</label><select class="form-select" id="rel-entradas-categoria"><option value="">Todas</option></select></div>
             <div class="col-6 col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="button" id="btn-rel-entradas"><i class="bi bi-search me-1"></i>Filtrar</button></div>
           </div>
           <div id="total-rel-entradas" class="d-flex justify-content-between align-items-center rounded border bg-light px-3 py-2 mb-3 d-none" role="status"></div>
@@ -131,6 +132,6 @@
 
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
     <script src="assets/js/supabase-config.js?v=20261224-1"></script>
-    <script src="assets/js/diretoria.js?v=20261211-3"></script>
+    <script src="assets/js/diretoria.js?v=20261211-4"></script>
 </body>
 </html>
