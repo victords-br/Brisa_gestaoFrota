@@ -66,6 +66,9 @@
 .warehouse-table thead th { background: #f6f8f6; color: #52635c; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; white-space: nowrap; }
 .warehouse-table td, .warehouse-table th { padding: 0.72rem 0.7rem; border-color: #e8ede9; }
 .warehouse-table .badge { font-weight: 700; }
+.cat-view { display: inline-block; cursor: pointer; white-space: normal; line-height: 1.25; border-bottom: 1px dashed #a9b8b1; }
+.cat-view:hover { background: #eef4ef; }
+.cat-input { min-width: 150px; }
 .stock-low { color: #a4382e; background: #fae8e5; }
 .stock-ok { color: #226246; background: #e4f2e9; }
 

@@ -31,6 +31,7 @@
   if (perfil.role === 'admin') {
     document.getElementById('bloco-novo-setor')?.classList.remove('d-none');
   }
+  const podeEditarCategoria = perfil?.role === 'admin';
 
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -587,6 +588,8 @@
     const cats = [...new Set(linhas.map(r => (r.categoria || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
     sel.innerHTML = '<option value="">Todas</option>' + cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
     if (atual && cats.includes(atual)) sel.value = atual;
+    const dl = document.getElementById('categorias-list');
+    if (dl) dl.innerHTML = cats.map(c => `<option value="${escapeHTML(c)}"></option>`).join('');
   }
 
   async function carregarRelEntradas() {
@@ -626,7 +629,9 @@
         <td class="text-nowrap">${escapeHTML(dataBR(r.data))}</td>
         <td><span class="badge ${badge}">${escapeHTML(r.tipo)}</span></td>
         <td>${escapeHTML(r.peca)}</td>
-        <td>${escapeHTML(r.categoria || '—')}</td>
+        <td>${podeEditarCategoria && r.peca_id
+          ? `<span class="cat-view" role="button" tabindex="0" data-peca-id="${r.peca_id}" data-valor="${escapeHTML(r.categoria || '')}" title="Clique para editar a categoria">${r.categoria ? escapeHTML(r.categoria) : '<span class="text-muted fst-italic">Definir categoria</span>'}</span>`
+          : escapeHTML(r.categoria || '—')}</td>
         <td class="text-end">${Number(r.quantidade).toLocaleString('pt-BR')}</td>
         <td class="text-end">${moeda(r.custo_unitario)}</td>
         <td class="text-end fw-bold">${moeda(r.custo_total)}</td>
@@ -693,6 +698,30 @@
   }
 
   document.getElementById('btn-rel-entradas')?.addEventListener('click', carregarRelEntradas);
+  document.getElementById('tabela-rel-entradas')?.addEventListener('click', (e) => {
+    const span = e.target.closest('.cat-view');
+    if (!span) return;
+    const input = document.createElement('input');
+    input.className = 'form-control form-control-sm cat-input';
+    input.setAttribute('list', 'categorias-list');
+    input.dataset.pecaId = span.dataset.pecaId;
+    input.value = span.dataset.valor || '';
+    span.replaceWith(input);
+    input.focus();
+  });
+  document.getElementById('tabela-rel-entradas')?.addEventListener('change', async (e) => {
+    const input = e.target.closest('.cat-input');
+    if (!input) return;
+    input.disabled = true;
+    const { error } = await window.db.rpc('atualizar_categoria_peca', {
+      p_peca_id: Number(input.dataset.pecaId), p_categoria: input.value.trim() || null
+    });
+    input.disabled = false;
+    if (error) { input.classList.add('is-invalid'); alert('Erro ao salvar categoria: ' + error.message); return; }
+    input.classList.remove('is-invalid'); input.classList.add('is-valid');
+    setTimeout(() => input.classList.remove('is-valid'), 1200);
+    carregarRelEntradas();
+  });
   document.getElementById('btn-rel-paradas')?.addEventListener('click', carregarRelParadas);
   document.getElementById('btn-rel-consumo')?.addEventListener('click', carregarRelConsumo);
   document.getElementById('modal-rel-entradas')?.addEventListener('shown.bs.modal', carregarRelEntradas);
